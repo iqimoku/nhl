@@ -8,6 +8,10 @@ on:
     # GitHub potrafi opóźnić start o 5–30 min, więc to „około” tej godziny.
     - cron: "0 10 * * *"
     - cron: "0 17 * * *"
+    # zapasowe uruchomienia: GitHub przy obciążeniu opóźnia albo pomija zaplanowane zadania
+    #   12:00 UTC = 13:00 w Polsce zimą, 20:00 UTC = 21:00 w Polsce zimą
+    - cron: "0 12 * * *"
+    - cron: "0 20 * * *"
   workflow_dispatch:
     inputs:
       date:
@@ -57,6 +61,14 @@ jobs:
           else
             python nhl_model.py --site docs --no-open
           fi
+
+      # Agent AI (Claude) – oceny kandydatów. Działa tylko, gdy w Settings → Secrets → Actions jest ANTHROPIC_API_KEY.
+      # Klucz trafia wyłącznie do tego kroku; błąd agenta nie blokuje raportu.
+      - name: Agent AI
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python agent.py docs
 
       - name: Zapis do repozytorium
         run: |
