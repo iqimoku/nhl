@@ -35,6 +35,7 @@ from pathlib import Path
 
 import calib
 import goalies as goalie_mod
+import special
 
 try:
     import requests
@@ -75,6 +76,7 @@ LUCK_GAMES = 15                              # okno wskaźnika pech / fart
 CALIB = None                                 # kalibracja z backtestu (calibration.json), ładowana w main()
 KEEP_DAYS = 3                                # archiwum raportów: dziś + 2 dni wstecz
 LAST_GOALIES = {}
+LAST_RCHG = None                             # zmiany w składach od poprzedniej aktualizacji
 LAST_TEAM_H2H = {}                           # H2H drużyn dla meczów dnia (do raportu)                            # bramkarze z ostatniego analyse_day (do raportu)
 
 
@@ -189,6 +191,76 @@ def safe_int(v):
         return int(v)
     except (TypeError, ValueError):
         return None
+
+
+def next_game_day(http: Http, day: dt.date):
+    """Najbliższy dzień z meczami NHL po `day` (z tygodniowego terminarza API), albo None."""
+    for k in range(2):  # ten tydzień i następny
+        probe = day + dt.timedelta(days=7 * k)
+        data = http.get(f"{API}/schedule/{probe.isoformat()}", ttl_hours=1.0) or {}
+        for wk in data.get("gameWeek", []) or []:
+            d = wk.get("date", "")
+            if d > day.isoformat() and any(g.get("gameType") in (2, 3) for g in wk.get("games", []) or []):
+                return d
+    return None
+
+
+RESULT_DAYS_BACK = 2        # rozliczamy mecze z 1–2 dni wstecz (późne mecze kończą się nad ranem czasu PL)
+RESULT_KEEP_DAYS = 10       # ile dni wyników trzymać w repozytorium
+
+
+def game_results(http: Http, day: dt.date):
+    """Wyniki zawodników z meczów danego dnia: {playerId: [G, A, PKT, SOG]} + które mecze są zakończone.
+    Dane z boxscore oficjalnego API NHL; nieznany format -> mecz pomijany (zostaje „czeka”)."""
+    games = get_schedule(http, day)
+    out = {"date": day.isoformat(), "games": {}, "players": {}}
+    for g in games:
+        gid = g["id"]
+        try:
+            box = http.get(f"{API}/gamecenter/{gid}/boxscore", ttl_hours=0.5) or {}
+        except Exception:
+            continue
+        final = box.get("gameState") in ("OFF", "FINAL")
+        out["games"][str(gid)] = {"final": final, "teams": [g["awayTeam"]["abbrev"], g["homeTeam"]["abbrev"]]}
+        if not final:
+            continue
+        pbg = box.get("playerByGameStats") or {}
+        for side in ("awayTeam", "homeTeam"):
+            for grp in ("forwards", "defense", "defensemen"):
+                for p in (pbg.get(side) or {}).get(grp, []) or []:
+                    pid = safe_int(p.get("playerId"))
+                    if pid is None:
+                        continue
+                    goals, assists = safe_int(p.get("goals")) or 0, safe_int(p.get("assists")) or 0
+                    sog = safe_int(p.get("sog") if p.get("sog") is not None else p.get("shots")) or 0
+                    out["players"][str(pid)] = [goals, assists, goals + assists, sog]
+    return out
+
+
+def write_results(http: Http, site: Path, day: dt.date):
+    """docs/results/RRRR-MM-DD.json – do automatycznego rozliczania typów z kuponu."""
+    rdir = site / "results"
+    rdir.mkdir(parents=True, exist_ok=True)
+    for k in range(1, RESULT_DAYS_BACK + 1):
+        d = day - dt.timedelta(days=k)
+        try:
+            res = game_results(http, d)
+        except Exception as e:
+            print(f"  ! wyniki {d}: {e}", file=sys.stderr)
+            continue
+        if res["games"]:
+            (rdir / f"{d.isoformat()}.json").write_text(json.dumps(res, separators=(",", ":")), encoding="utf-8")
+    cutoff = (day - dt.timedelta(days=RESULT_KEEP_DAYS)).isoformat()
+    for f in rdir.glob("*.json"):
+        if f.stem < cutoff:
+            f.unlink()
+
+
+def write_status(site: Path, day: dt.date, n_games: int, next_day=None):
+    """docs/status.json – czy automat działał i co znalazł (strona pokazuje to przy braku meczów)."""
+    (site / "status.json").write_text(json.dumps({
+        "generated": dt.datetime.now(TZ_PL).strftime("%Y-%m-%d %H:%M"),
+        "date": day.isoformat(), "games": n_games, "next": next_day}, ensure_ascii=False), encoding="utf-8")
 
 
 def get_schedule(http: Http, day: dt.date):
@@ -495,6 +567,11 @@ def build_row(pl, game, games, as_of, team_dates, factors, season, gk=None):
         status = f"nie grał w {missed} ost. meczach"
     else:
         status = "OK"
+    ret = None
+    if status != "OK":
+        last_any = max((g["date"] for g in games if g["date"] < as_of.isoformat()), default="")
+        ret = {"missed": missed if cur else len(team_dates.get(team, ())), "last": last_any,
+               "season": bool(cur)}
 
     m = {}
     for k in MARKETS:
@@ -523,9 +600,9 @@ def build_row(pl, game, games, as_of, team_dates, factors, season, gk=None):
     return {
         "id": pl["id"], "name": pl["name"], "num": pl["num"], "pos": pl["pos"], "posg": pl["posg"],
         "img": pl.get("img") or f"https://assets.nhle.com/mugs/nhl/{season}/{team}/{pl['id']}.png",
-        "team": team, "opp": opp, "home": is_home,
+        "team": team, "opp": opp, "home": is_home, "birth": pl.get("birth", ""),
         "gameId": game["id"], "game": f"{away_team} @ {home_team}", "time": t_pl,
-        "status": status, "inactive": status != "OK",
+        "status": status, "inactive": status != "OK", "ret": ret,
         "gp": len(hist), "gp_cur": len(cur), "toi": round(exp_toi, 1),
         "f10": form_stats(hist[-FORM_GAMES:]), "h2h": form_stats(vs),
         # szczegóły do rozwijanej linii: [data, dom 1/0, drużyna, rywal, G, A, SOG, TOI], od najnowszych
@@ -689,6 +766,7 @@ def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, c
         "weights": SEASON_WEIGHTS,
         "calib": (CALIB or {}).get("_info"),
         "calp": {k: v for k, v in (CALIB or {}).items() if k != "_info"} or None,
+        "rchg": LAST_RCHG,
         "goalies": {t: v for t, v in LAST_GOALIES.items() if v},
         "th2h": {str(k): v for k, v in LAST_TEAM_H2H.items()},
         "th2h_from": season_label(season_minus(season, TEAM_H2H_SEASONS - 1)),
@@ -738,12 +816,47 @@ def finalize_html(html: str, path: Path, root):
     return html.replace("__CSP__", meta)
 
 
+def roster_changes(rows, games, day: dt.date, site: Path):
+    """Porównuje składy drużyn z dzisiejszych meczów z poprzednią aktualizacją (docs/rosters.json).
+    Zwraca, kto doszedł do składu, a kto z niego wypadł, i zapisuje nowy stan."""
+    snap_path = site / "rosters.json"
+    try:
+        prev = json.loads(snap_path.read_text(encoding="utf-8"))
+    except Exception:
+        prev = {}
+    now = {}
+    for r in rows:
+        now.setdefault(r["team"], {})[str(r["id"])] = r["name"]
+    out = {"since": prev.get("generated"), "added": [], "removed": []}
+    pteams = prev.get("teams", {})
+    for team, ids in now.items():
+        old = pteams.get(team)
+        if old is None:
+            continue  # drużyny nie było w poprzednim zapisie – nie ma z czym porównać
+        for pid, name in ids.items():
+            if pid not in old:
+                r = next((x for x in rows if str(x["id"]) == pid), None)
+                out["added"].append({"id": int(pid), "name": name, "team": team,
+                                     "status": r["status"] if r else ""})
+        for pid, name in old.items():
+            if pid not in ids:
+                out["removed"].append({"id": int(pid), "name": name, "team": team})
+    merged = dict(pteams)
+    merged.update(now)
+    snap_path.write_text(json.dumps({"generated": dt.datetime.now(TZ_PL).strftime("%Y-%m-%d %H:%M"),
+                                     "date": day.isoformat(), "teams": merged}, ensure_ascii=False),
+                         encoding="utf-8")
+    return out
+
+
 def write_site(rows, games, day: dt.date, site: Path, elc: bool = False):
     """Strona pod GitHub Pages: index.html = najnowszy dzień, d/RRRR-MM-DD.html = archiwum."""
     (site / "d").mkdir(parents=True, exist_ok=True)
     (site / ".nojekyll").touch()
     d = day.isoformat()
     elc = elc or (site / "elc.html").exists()
+    global LAST_RCHG
+    LAST_RCHG = roster_changes(rows, games, day, site)
     write_csv(rows, site / "d" / f"{d}.csv")
     write_html(rows, games, day, site / "d" / f"{d}.html", root="../", csv_url=f"{d}.csv",
                elc_url="../elc.html" if elc else None)
@@ -777,7 +890,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     import numpy as np
     global CALIB
     saved, CALIB = CALIB, None
-    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp")}
+    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "bd")}
     names = []
     day = start
     try:
@@ -799,6 +912,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
                 cols["hg"].append(r["streak"]["hot_g"])
                 cols["hp"].append(r["streak"]["hot_p"])
                 cols["luck"].append(r["luck"]["diff"])
+                cols["bd"].append(1.0 if special.is_birthday(r.get("birth", ""), day) else 0.0)
                 names.append((r["name"], r["team"], r["opp"]))
             print(f"  {day}: {len(games)} meczów, {n_day} zawodników ocenionych", flush=True)
             day += dt.timedelta(days=1)
@@ -840,6 +954,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     P = calib.probs(D, cal)
     report_streaks(list(zip(D["sg"], D["sp"], D["luck"], P["Gol 1+"][0], P["Punkt 1+"][0],
                             P["Gol 1+"][1], P["Punkt 1+"][1], D["hg"], D["hp"])))
+    report_birthday(D, P)
 
     path = out_dir / f"backtest_{start}_{end}.csv"
     with path.open("w", newline="", encoding="utf-8-sig") as f:
@@ -879,6 +994,24 @@ def evaluate(D, cal, title, detail_buckets=True):
                 continue
             parts.append(f"{p[m].mean()*100:4.0f}→{y[m].mean()*100:4.0f}%")
         print(f"  {label:<11} " + "  ".join(parts))
+
+
+def report_birthday(D, P):
+    """Czy w dniu urodzin zawodnik trafia częściej, niż przewidział model?"""
+    m = D["bd"] > 0.5
+    print("\n=== URODZINY – CZY 'URODZINOWY GOL' TO COŚ WIĘCEJ NIŻ CIEKAWOSTKA? ===")
+    print("Wskaźnik = faktycznie / prognoza modelu. Jeśli 1,00 mieści się w przedziale ±, urodziny nic nie dodają.")
+    print(f"  {'Rynek':<12}{'Grupa':<16}{'N':>7}{'Prognoza':>11}{'Faktycznie':>12}{'Wskaźnik':>10}{'±':>8}")
+    for label in ("Gol 1+", "Asysta 1+", "Punkt 1+", "Strzały 3+"):
+        p, y = P[label]
+        for grp, mm in (("w urodziny", m), ("pozostałe dni", ~m)):
+            n = int(mm.sum())
+            if n < 30:
+                print(f"  {label:<12}{grp:<16}{n:>7}   (za mało danych)")
+                continue
+            pm, ym = float(p[mm].mean()), float(y[mm].mean())
+            se = (pm * (1 - pm) / n) ** 0.5 / pm if pm > 0 else 0
+            print(f"  {label:<12}{grp:<16}{n:>7}{pm*100:>10.1f}%{ym*100:>11.1f}%{ym/pm if pm else 0:>10.2f}{1.96*se:>8.2f}")
 
 
 def report_streaks(recs):
@@ -953,6 +1086,12 @@ def main(argv=None):
         site = (base / a.site) if not Path(a.site).is_absolute() else Path(a.site)
         site.mkdir(parents=True, exist_ok=True)
 
+    if site:
+        try:
+            write_results(http, site, day)   # wyniki z poprzednich dni – do rozliczania kuponów
+        except Exception as e:
+            print(f"  ! wyniki: {e}", file=sys.stderr)
+
     elc_ok, elc_rows = False, []
     if not a.no_elc:
         print("Bonusy ELC – szukam młodych zawodników i symuluję resztę sezonu...")
@@ -969,9 +1108,22 @@ def main(argv=None):
     print(f"NHL {day} – pobieram terminarz i dane...")
     rows, games, _ = analyse_day(http, day, a.workers)
     if not games:
-        print("Brak meczów NHL (sezon zasadniczy / play-off) w tym dniu.")
+        nxt = None
+        try:
+            nxt = next_game_day(http, day)
+        except Exception:
+            pass
+        print(f"Brak meczów NHL w dniu {day}." + (f" Najbliższe mecze: {nxt}." if nxt else ""))
+        if site:
+            write_status(site, day, 0, nxt)
         return
     print(f"Meczów: {len(games)}, zawodników: {len(rows)}")
+    try:
+        special.enrich(http, rows, day, season_of(dt.date.today()), a.workers)
+    except Exception as e:  # urodziny i jubileusze nie mogą zablokować raportu
+        print(f"  ! Okazje (urodziny/jubileusze) pominięte: {e}", file=sys.stderr)
+    if site:
+        write_status(site, day, len(games))
     if elc_rows:
         import elc_model
         elc_model.attach_to_daily(rows, elc_rows)

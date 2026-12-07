@@ -369,6 +369,68 @@ table.mini{background:var(--panel)}
 .hotn{font-family:var(--display);font-size:38px;font-weight:700;line-height:1;color:var(--red)}
 .hotp{text-align:right}
 .hotp b{font-family:var(--display);font-size:22px;font-weight:700}
+.retw summary b{color:var(--ink)}
+.rhelp{margin:8px 0 10px;max-width:900px}
+.rchg{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:10px 0 4px;font-size:13px}
+.radd{color:var(--good);font-weight:600}
+.rrem{color:var(--bad);font-weight:600}
+.ritem{display:grid;grid-template-columns:minmax(220px,1.3fr) minmax(170px,1fr) 110px auto;gap:10px 16px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.ritem.on{background:color-mix(in srgb,var(--good) 8%,transparent);margin:0 -16px;padding:9px 16px}
+.rinfo{font-size:13px}
+.rprob{text-align:right}
+.rprob b{display:block;font-family:var(--display);font-size:20px;font-weight:700}
+.rprob .match{font-size:11.5px}
+.rtog{display:flex;align-items:center;gap:7px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap;
+  border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--raised)}
+.rtog input{accent-color:var(--good);width:17px;height:17px}
+.ritem.on .rtog{border-color:var(--good);color:var(--good)}
+.retb{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--good-soft);color:var(--good)}
+@media (max-width:720px){ .ritem{grid-template-columns:1fr auto} .rinfo{grid-column:1} .rprob{grid-column:2;grid-row:1} .rtog{grid-column:1 / -1;justify-content:center} }
+.nogames{margin:16px 0 0;padding:12px 16px;border-radius:var(--r-lg);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));font-size:14px}
+/* kupon */
+.slipbtn{position:fixed;right:20px;bottom:20px;z-index:45;font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:var(--raised);
+  border:1px solid var(--line);border-radius:999px;padding:11px 18px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.slipbtn b{font-family:var(--display);font-size:17px;margin-left:4px}
+.slipbtn.has{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.slip{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);z-index:55;background:var(--panel);border-left:1px solid var(--line);
+  box-shadow:-20px 0 60px rgba(0,0,0,.45);display:flex;flex-direction:column;padding:14px 16px;overflow-y:auto}
+.slip-h{display:flex;align-items:center;gap:10px;font-size:17px;margin-bottom:10px}
+.slip-h .mclose{position:static;margin-left:auto}
+.slip-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.slip-tabs .segb{border:1px solid var(--line);border-radius:999px}
+.sitem{border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;margin-bottom:10px;background:var(--raised);position:relative}
+.sitem .pid{align-items:center}
+.sres{margin-left:auto;font-family:var(--display);font-size:22px;font-weight:700;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  background:var(--panel);color:var(--muted)}
+.s-win{border-color:var(--good);background:var(--good-soft)} .s-win .sres{background:var(--good);color:#06210F}
+.s-loss{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)} .s-loss .sres{background:var(--bad);color:#fff}
+.s-void{opacity:.75}
+.sline{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin-top:8px;font-size:13px}
+.sline b{font-family:var(--display);font-size:18px}
+.smk{font-weight:700;color:var(--accent)}
+.slab{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted)}
+.s-win .slab{color:var(--good)} .s-loss .slab{color:var(--bad)}
+.sodds{margin-top:8px;font-size:12.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sodds input{width:84px;font:inherit;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);padding:5px 8px}
+.sdel{margin-top:8px;font:inherit;font-size:12px;color:var(--muted);background:none;border:0;cursor:pointer;text-decoration:underline}
+.addslip{font:inherit;font-size:12.5px;font-weight:600;color:var(--accent);background:none;border:1px dashed color-mix(in srgb,var(--accent) 60%,var(--line));
+  border-radius:999px;padding:5px 12px;cursor:pointer;white-space:nowrap}
+.addslip:hover{background:var(--accent-soft)}
+.addslip.on{border-style:solid;border-color:var(--good);color:var(--good);background:var(--good-soft)}
+.pc-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.madd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 14px 4px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);font-weight:600;font-size:13.5px;
+  padding:10px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:calc(100vw - 32px)}
+/* oceny AI */
+.ai{margin-top:10px;padding:10px 12px;border-radius:var(--r-md);background:color-mix(in srgb,var(--accent) 9%,var(--raised));border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));font-size:13px}
+.ai p{margin:4px 0 0;line-height:1.5}
+.ai-h{font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ai.small{margin-top:8px;padding:8px 10px;font-size:12.5px}
+.mbox .ai{margin:8px 14px 0}
+.aiv{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.aiv.go{background:var(--good-soft);color:var(--good)} .aiv.pas{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+@media (max-width:720px){ .slipbtn{right:12px;bottom:calc(var(--nav-h) + 12px + env(safe-area-inset-bottom));padding:9px 14px;font-size:14px}
+  .toast{bottom:calc(var(--nav-h) + 70px)} }
 @media (max-width:720px){
   :root{--nav-h:64px}
   .wrap{padding:0 12px 40px}
@@ -398,6 +460,34 @@ table.mini{background:var(--panel)}
 @media (max-width:420px){ .days .dbtn{padding:4px 8px} .logo span{display:none} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
+.bdb,.msb{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.bdb{background:color-mix(in srgb,#E879F9 16%,transparent);color:#E879F9}
+.msb{background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold)}
+:root[data-theme="light"] .bdb{color:#A21CAF}
+.occ{margin-top:12px;padding:12px 14px;border-radius:var(--r-md);background:var(--raised);font-size:13px;line-height:1.55}
+.occ h4{margin:0 0 6px;font-family:var(--display);font-size:17px;font-weight:600}
+.bdstats{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0}
+.bdstats div{display:flex;flex-direction:column}
+.bdstats small{color:var(--muted);font-size:11px}
+.bdstats b{font-family:var(--display);font-size:20px;font-weight:600}
+.bdlog{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px;font-variant-numeric:tabular-nums}
+.bdlog td,.bdlog th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+.bdlog th{color:var(--muted);font-weight:600;font-size:11.5px}
+.bdlog tr.hit td{color:var(--good)}
+.bdlog tr.ht td{font-weight:700}
+details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:6px}
+.msrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.msrow:last-child{border-bottom:0}
+.msrow .tn{flex:1;min-width:0}
+.msrow .tn small{display:block;color:var(--muted);font-size:11.5px}
+.msrow .msp{text-align:right;flex:none}
+.msrow .msp b{font-family:var(--display);font-size:18px;font-weight:600;display:block}
+.msrow .msp small{color:var(--muted);font-size:11px}
+.note{padding:10px 14px;border-radius:var(--r-md);background:var(--raised);font-size:12.5px;line-height:1.55;color:var(--muted)}
+.tab[data-m="okazje"]{color:#E879F9;border-color:color-mix(in srgb,#E879F9 40%,var(--line))}
+.tab[data-m="okazje"].on{background:#E879F9;border-color:#E879F9;color:#2A0530}
+@media (max-width:720px){ .tab .tl{display:none} .tab[data-m="okazje"]{flex:0 0 52px} .tab[data-m="okazje"].on{background:color-mix(in srgb,#E879F9 22%,transparent);color:#E879F9} }
+
 [hidden]{display:none !important}
 </style>
 </head>
@@ -414,12 +504,14 @@ table.mini{background:var(--panel)}
   </div>
 </header>
 <div class="wrap">
+  <div class="nogames" id="nogames" hidden></div>
   <section class="hero">
     <div id="hdate" class="hdate"></div>
     <span id="calib" class="calib"></span>
     <p class="sub" id="sub"></p>
   </section>
   <div class="games" id="games" aria-label="Mecze dnia"></div>
+  <details class="gbar retw" id="retw" hidden><summary>🔁 <b>Powroty do składu</b> <span class="fcount" id="retcnt" hidden></span> <span class="match" id="retsum"></span></summary><div id="retbody"></div></details>
   <details class="gbar" id="gbarw" open hidden><summary>🥅 <b>Bramkarze</b> <span class="match" id="gbarsum"></span></summary><div id="gbar"></div></details>
 
   <div class="tabs" id="tabs">
@@ -428,9 +520,18 @@ table.mini{background:var(--panel)}
     <button class="tab" data-m="p">Punkty</button>
     <button class="tab" data-m="s">Strzały</button>
     <button class="tab" data-m="top">Typy dnia</button>
+    <button class="tab" data-m="okazje" title="Urodziny i jubileusze">🎂<span class="tl"> Okazje</span></button>
   </div>
 
   <div id="top" hidden></div>
+  <div id="okazje" hidden></div>
+  <button class="slipbtn" id="slipbtn" aria-haspopup="dialog">🎫 Kupon <b id="slipn">0/5</b></button>
+  <aside class="slip" id="slip" hidden aria-label="Kupon">
+    <div class="slip-h"><b>🎫 Kupon</b><span class="match" id="slipsub"></span><button class="mclose" id="slipclose" title="Zamknij">✕</button></div>
+    <div class="slip-tabs" id="sliptabs"></div>
+    <div id="slipbody"></div>
+  </aside>
+  <div class="toast" id="toast" role="status" hidden></div>
 
   <details class="filters" id="filtersw" open><summary>Filtry <span class="fcount" id="fcount" hidden></span></summary>
   <div class="controls">
@@ -510,6 +611,8 @@ table.mini{background:var(--panel)}
       <li><b>Gole w modelu</b> liczone są w 70% jako strzały na 60 min × skuteczność z kariery, w 30% z samych goli. Dzięki temu zawodnik, który strzela dużo, a ostatnio „nie wpada”, dostaje uczciwie wyższą szansę.</li>
       <li><b>Pech/fart</b> (zakładka Gole) – gole w ostatnich 15 meczach minus gole oczekiwane z jego strzałów. Ujemny = pech (strzela, nie wpada), dodatni = fart. <b>Seria bez …</b> – ile meczów z rzędu bez zdarzenia (w nawiasie rekord w dostępnej historii); pogrubiona, gdy zbliża się do rekordu. Serie to podgląd – <u>nie</u> zmieniają procentów; czy warto je grać, sprawdza backtest.</li>
       <li><b>Susza</b> (filtr) – pokazuje tylko zawodników w bieżącym miesiącu bez gola / asysty (min. 3 mecze w miesiącu), z serią ≥ N meczów bez G, A lub punktu, albo z pechem na strzałach. Przy nazwisku pojawia się wtedy podsumowanie, np. „październik: 0–0 w 6 m · bez G 6 m”, oraz trend minut „TOI 18,4 →+0,3” (średnia z 5 ostatnich meczów i zmiana względem 5 wcześniejszych). Czerwona strzałka ↓ = obcięte minuty o 1,5+ min – zwykle utrata roli, czyli sygnał ostrzegawczy.</li>
+      <li><b>Kupon</b> – do 5 typów dziennie (przycisk „＋ do kuponu”). Kupon i wpisane kursy są zapisane w tej przeglądarce. Po meczach automat zapisuje wyniki, a kupon sam oznacza typy: <b>zielony</b> – trafiony, <b>czerwony</b> – nietrafiony, „zwrot” – zawodnik nie zagrał, „czeka” – mecz się nie skończył. <b>🤖 Ocena AI</b> – krótka ocena modelu Claude dla kandydatów z Typów dnia, oparta wyłącznie na danych z tego raportu (nie zna newsów ani składów).</li>
+      <li><b>Powroty do składu</b> – zawodnicy, którzy są w składzie drużyny, ale ostatnio nie grali (kontuzja, odsunięcie). Model domyślnie ich ukrywa, bo nie wie, czy zagrają. Gdy wiesz, że wracają, zaznacz „gra dziś” w panelu u góry. „Zmiany od aktualizacji” pokazują, kto doszedł do składu albo z niego wypadł od poprzedniego przebiegu automatu (np. między 11:00 a 18:00).</li>
       <li><b>Seria z …</b> – ile meczów z rzędu zawodnik zdobywa punkt / gola / asystę / 3+ strzały (w nawiasie rekord w dostępnych danych). Znaczek 🔥 na karcie od 3 meczów z punktem; filtr <b>Forma</b> pokazuje serie ≥ N. <b>Seria bez …</b> – odwrotnie, ile meczów bez zdarzenia.</li>
       <li><b>Historia miesięcy</b> (filtr) – miesiąc 0–0 to miesiąc z min. 3 meczami bez gola i bez asysty. „Rok do roku” porównuje ten sam miesiąc w poprzednich sezonach (min. 2 sezony danych), „kariera” – wszystkie miesiące (min. 6). Opcje ⚡ pokazują anomalię: zawodnik ma teraz miesiąc 0–0, choć wcześniej nigdy mu się to nie zdarzyło. Przy nazwisku: „październik: 0–0 0× na 5 sez. · kariera: 1× na 30 mies.”.</li>
       <li><b>TOI min</b> (filtr) – zakres oczekiwanego czasu na lodzie. Szybki wybór „17–21” zostawia zawodników z czołowych linii.</li>
@@ -540,6 +643,16 @@ $("#theme").onclick = () => {
 };
 
 if(M.csv){ const a = $("#csv"); a.href = M.csv; a.hidden = false; }
+if(M.root !== null && M.root !== undefined){
+  fetch(M.root + "status.json", {cache: "no-store"}).then(r => r.json()).then(stt => {
+    if(!stt || stt.games !== 0 || stt.date <= M.date) return;   // pokazujemy tylko, gdy nowszy dzień nie ma meczów
+    const f = d => `${d.slice(8,10)}.${d.slice(5,7)}`;
+    $("#nogames").innerHTML = `<b>${f(stt.date)} nie ma meczów NHL.</b> `
+      + (stt.next ? `Najbliższe mecze: <b>${f(stt.next)}</b> – raport pojawi się automatycznie. ` : "")
+      + `Poniżej ostatni raport (${f(M.date)}). <span class="match">Automat sprawdzał terminarz: ${esc(stt.generated)}.</span>`;
+    $("#nogames").hidden = false;
+  }).catch(() => {});
+}
 if(M.elc){ const a = $("#elcl"); a.href = M.elc; a.hidden = false; }
 if(M.root !== null && M.root !== undefined){
   fetch(M.root + "days.json", {cache:"no-store"}).then(r => r.json()).then(list => {
@@ -619,6 +732,64 @@ function renderGbar(){
   });
 }
 applyGoalies();
+
+// ======================= POWROTY =======================
+// API NHL nie podaje kontuzji ani składu na mecz – zawodnik „nie grał w N meczach”, ale jest w składzie,
+// może dziś wrócić albo dalej się leczyć. Użytkownik zaznacza „gra dziś”, gdy wie (trening, dziennikarze).
+const retKey = id => `nhl-ret|${M.date}|${id}`;
+const RET0 = new Map(R.map(r => [r.id, {inactive: r.inactive, status: r.status}]));
+function isRetConfirmed(id){ try{ return localStorage.getItem(retKey(id)) === "1"; }catch(e){ return false; } }
+function applyReturns(){
+  R.forEach(r => {
+    if(!r.ret) return;
+    const base = RET0.get(r.id);
+    r.retOn = isRetConfirmed(r.id);
+    r.inactive = r.retOn ? false : base.inactive;
+    r.status = r.retOn ? `powrót po ${r.ret.missed} m. przerwy` : base.status;
+  });
+}
+const RET_MIN_TOI = 12;        // pokazuj zawodników z realną rolą (oczekiwany czas gry ≥ 12 min)
+function retCandidates(){
+  const added = new Set(((M.rchg || {}).added || []).map(a => a.id));
+  return R.filter(r => r.ret && (r.toi >= RET_MIN_TOI || added.has(r.id) || r.retOn) && (!st.game || String(r.gameId) === st.game))
+    .sort((a, b) => (b.retOn - a.retOn) || (added.has(b.id) - added.has(a.id)) || (b.toi - a.toi));
+}
+function renderReturns(){
+  const ch = M.rchg || {added: [], removed: []};
+  const list = retCandidates(), on = R.filter(r => r.retOn).length;
+  const added = (ch.added || []).filter(a => !st.game || R.some(r => r.id === a.id && String(r.gameId) === st.game));
+  const removed = (ch.removed || []).filter(a => !st.game || M.games.some(g => String(g.id) === st.game && g.label.includes(a.team)));
+  $("#retw").hidden = !list.length && !added.length && !removed.length;
+  $("#retcnt").hidden = !on; $("#retcnt").textContent = `${on} gra dziś`;
+  $("#retsum").textContent = (added.length || removed.length) ? `– zmiany w składach od ${ch.since ? "aktualizacji " + ch.since.slice(11) : "poprzedniej aktualizacji"}` : `– ${list.length} zawodników z przerwą`;
+  const lastStr = d => d ? `${d.slice(8,10)}.${d.slice(5,7)}.${d.slice(2,4)}` : "–";
+  const chg = (added.length || removed.length) ? `<div class="rchg"><b>Od ${ch.since ? "aktualizacji z " + esc(ch.since.slice(11)) : "poprzedniej aktualizacji"}:</b>
+      ${added.map(a => `<span class="radd">+ ${esc(a.name)} (${esc(a.team)}) doszedł do składu</span>`).join("")}
+      ${removed.map(a => `<span class="rrem">− ${esc(a.name)} (${esc(a.team)}) wypadł ze składu</span>`).join("")}</div>` : "";
+  const RET_SHOW = 10;
+  const shown = st.retAll ? list : list.slice(0, RET_SHOW);
+  const items = shown.map(r => `<div class="ritem ${r.retOn ? "on" : ""}">
+      <div class="pid">${avatar(r, 38)}<div><a href="#" class="plink name" data-id="${r.id}">${esc(r.name)}</a>
+        <div class="match"><b>${esc(r.team)}</b> ${r.home ? "vs" : "@"} ${esc(r.opp)} · ${esc(r.time)} · TOI ${n2(r.toi,1)}</div></div></div>
+      <div class="rinfo">${r.ret.season ? `nie grał w <b>${r.ret.missed}</b> ost. meczach` : `w tym sezonie jeszcze nie grał (${r.ret.missed} m. drużyny)`}<br>
+        <span class="match">ostatni mecz: ${lastStr(r.ret.last)}${((M.rchg||{}).added||[]).some(a => a.id === r.id) ? " · <b class='radd'>nowy w składzie</b>" : ""}</span></div>
+      <div class="rprob"><b>${pc(r.m.p.p1)}</b><span class="match">punkt, jeśli zagra</span></div>
+      <label class="rtog"><input type="checkbox" data-ret="${r.id}" ${r.retOn ? "checked" : ""}> gra dziś</label>
+    </div>`).join("");
+  $("#retbody").innerHTML = `${chg}
+    <p class="match rhelp">Zawodnicy w składzie drużyny, którzy ostatnio nie grali (kontuzja, odsunięcie). API NHL nie podaje kontuzji ani składów na mecz,
+      więc nie wiadomo, czy dziś zagrają. Gdy wiesz, że wraca (poranny trening, dziennikarze – zwykle ok. 17–19 czasu PL), zaznacz <b>gra dziś</b>:
+      pojawi się w listach i w Typach dnia.</p>
+    ${items || `<p class="match">Brak zawodników z przerwą w tych meczach.</p>`}
+    ${list.length > RET_SHOW ? `<button class="more" id="retmore">${st.retAll ? "Pokaż tylko 10 najważniejszych" : `Pokaż wszystkich (${list.length})`}</button>` : ""}`;
+  const rm = $("#retmore"); if(rm) rm.onclick = () => { st.retAll = !st.retAll; renderReturns(); };
+  $("#retbody").querySelectorAll("input[data-ret]").forEach(c => c.onchange = () => {
+    try{ c.checked ? localStorage.setItem(retKey(+c.dataset.ret), "1") : localStorage.removeItem(retKey(+c.dataset.ret)); }catch(e){}
+    applyReturns(); renderReturns(); render();
+  });
+}
+applyReturns();
+try{ if(R.some(r => r.retOn) || ((M.rchg || {}).added || []).length) $("#retw").open = true; }catch(e){}
 try{ if(matchMedia("(max-width:720px)").matches){ $("#gbarw").open = false; $("#filtersw").open = false; } }catch(e){}
 
 (() => {
@@ -639,7 +810,7 @@ function chip(id, top, label){
   const b = document.createElement("button");
   b.className = "chip" + (st.game===id ? " on" : "");
   b.innerHTML = `<small>${esc(top)}</small><b>${esc(label)}</b>`;
-  b.onclick = () => { st.game = id; st.limit = 60; renderChips(); renderGbar(); render(); };
+  b.onclick = () => { st.game = id; st.limit = 60; renderChips(); renderGbar(); renderReturns(); render(); };
   return b;
 }
 function renderChips(){
@@ -712,7 +883,7 @@ const LBL = {g:"G", a:"A", p:"PKT", s:"SOG"};
 function cols(){
   const m = st.m, L = LBL[m];
   const base = [
-    {k:"name", t:"Zawodnik", l:true, v:r=>r.name, h:r=>`${avatar(r, 34)}<span class="name">${esc(r.name)}</span><span class="pos">${esc(r.pos)}${r.num?" #"+r.num:""}</span><button class="tog ${OPEN.has(r.id)?"on":""}" data-id="${r.id}">H2H ${OPEN.has(r.id)?"▾":"▸"}</button>${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive?`<span class="badge">${esc(r.status)}</span>`:""}`},
+    {k:"name", t:"Zawodnik", l:true, v:r=>r.name, h:r=>`${avatar(r, 34)}<span class="name">${esc(r.name)}</span>${r.retOn ? `<span class="retb" style="margin-left:6px">🔁 powrót</span>` : ""}<span class="pos">${esc(r.pos)}${r.num?" #"+r.num:""}</span><button class="tog ${OPEN.has(r.id)?"on":""}" data-id="${r.id}">H2H ${OPEN.has(r.id)?"▾":"▸"}</button>${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive?`<span class="badge">${esc(r.status)}</span>`:""}`},
     {k:"match", t:"Mecz", l:true, v:r=>r.game, h:r=>`<b>${esc(r.team)}</b> <span class="match">${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)}</span>`
       + (r.og ? `<br><span class="gk ${r.og.rel>=1.06?"up":r.og.rel<=0.94?"down":""}" title="Bramkarz rywala (${esc(r.og.how)}); × ${n2(r.og.rel)} do goli względem ich średniego bramkarza">🥅 ${esc(r.og.name)} ${svf(r.og.sv)}${r.og.manual?" ✎":r.og.how.startsWith("faktyczny")?"":" ?"}</span>` : "")},
   ];
@@ -786,10 +957,11 @@ function playerCard(r, i){
       <div class="pc-id"><a href="#" class="plink pc-name" data-id="${r.id}">${esc(r.name)}</a>
         <div class="pc-meta">${esc(r.pos)}${r.num ? " #" + r.num : ""} · <b>${esc(r.team)}</b> ${r.home ? "vs" : "@"} ${esc(r.opp)} · ${esc(r.time)}</div></div>
       <span class="pc-rank">${i + 1}</span></div>
-    <div class="pc-badges">${hotBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive ? `<span class="badge">${esc(r.status)}</span>` : ""}</div>
+    <div class="pc-badges">${r.retOn ? `<span class="retb">🔁 powrót po ${r.ret.missed} m.</span>` : ""}${hotBadge(r)}${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive ? `<span class="badge">${esc(r.status)}</span>` : ""}</div>
     <div class="odds">${MK4.map(([k, lab, fn]) => { const p = fn(r);
       return `<button class="ob ${st.m === k ? "on" : ""} ${p >= HI[k] ? "hi" : ""}" data-id="${r.id}" aria-label="${lab}: ${pc(p)}, kurs fair ${fair(p)}">
         <span>${lab}</span><b>${pc(p)}</b><small>${fair(p)}</small></button>`; }).join("")}</div>
+    <div class="pc-act">${slipBtn(r, st.m)}${aiVerdict(r, st.m)}</div>
     <div class="pc-f">
       <span>TOI <b>${n2(r.toi,1)}</b>${t ? ` <span class="${t.diff<=-1.5?"down":t.diff>=1.5?"up":""}">${t.diff>0?"+":""}${n2(t.diff,1)}</span>` : ""}</span>
       <span>forma: ${flab} w <b>${f[fk] ?? 0}/${f.gp || 0}</b></span>
@@ -836,14 +1008,16 @@ function renderSortbar(C, sc){
   });
 }
 function render(){
-  const isTop = st.m === "top";
-  $("#top").hidden = !isTop;
+  const isOk = st.m === "okazje", isTop = st.m === "top" || isOk;
+  $("#top").hidden = st.m !== "top";
+  $("#okazje").hidden = !isOk;
   $("#filtersw").hidden = isTop;
   $("#listbar").hidden = isTop;
   $("#cards").hidden = isTop || st.view !== "cards";
   $("#more").hidden = true;
   $("#maincard").hidden = isTop || st.view !== "table";
   $("#sortbar").hidden = isTop;
+  if(isOk){ renderOkazje(); return; }
   if(isTop){ renderTop(); return; }
   const C = cols();
   if(!st.sort) st.sort = C.find(c=>c.main).k;
@@ -1105,6 +1279,7 @@ function reasons(r, k){
   // ---- uwaga
   if(k !== "s" && r.og && r.og.rel <= 0.94) minus.push(`mocny bramkarz rywala: ${r.og.name} (${svf(r.og.sv)}, ×${n2(r.og.rel)})`);
   if(r.inactive) minus.push(r.status);
+  if(r.retOn) minus.push(`pierwszy mecz po ${r.ret.missed} m. przerwy – minuty i forma mogą być ograniczone`);
   if(t && t.diff <= -1.5) minus.push(`obcięte minuty (${n2(t.diff,1)} min) – możliwa utrata roli`);
   if((sk.p||0) >= 13) minus.push(`${sk.p} m. bez punktu (backtest: tacy punktują rzadziej)`);
   if(r.gp < 15) minus.push(`mała próba (${r.gp} m. w danych)`);
@@ -1132,13 +1307,14 @@ function pickCard(r, k, why){
   return `<div class="pick">
     <div class="pick-h">
       <div class="pid">${avatar(r, 44)}<div><a href="#" class="plink name" data-id="${r.id}" title="Pokaż H2H, formę i miesiące">${esc(r.name)} ↗</a><span class="pos"> ${esc(r.pos)}</span>
-        <div class="match"><b>${esc(r.team)}</b> ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)}</div></div></div>
+        <div class="match"><b>${esc(r.team)}</b> ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)}</div>${r.bday || r.ms ? `<div class="pc-badges">${bdayBadge(r)}${msBadge(r)}</div>` : ""}</div></div>
       <div class="pick-p"><div class="mk">${mk.name}</div><b>${pc(p)}</b><div class="match">kurs fair ${fair(p)}</div></div>
     </div>
     ${quickH2H(r, k)}
+    ${aiBlock(r, k)}
     ${why.plus.length ? `<ul class="why plus">${why.plus.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>` : ""}
     ${why.minus.length ? `<ul class="why minus">${why.minus.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-    <div class="pick-odds">Kurs bukmachera (${mk.odds}):
+    <div class="pick-odds">${slipBtn(r, k)} Kurs bukmachera (${mk.odds}):
       <input type="number" step="0.01" min="1.01" class="oddin" data-id="${r.id}" data-k="${k}" value="${o||""}" placeholder="kurs">
       <span class="evout" data-id="${r.id}" data-k="${k}">${evHtml(p, o)}</span>
     </div>
@@ -1171,6 +1347,9 @@ function openPlayer(id){
         ${r.og ? `<div class="match">🥅 bramkarz rywala: <b>${esc(r.og.name)}</b> ${svf(r.og.sv)} (×${n2(r.og.rel)}) · ${esc(r.og.how)}</div>` : ""}</div></div>
       <div class="mprobs">${P.map(([l, p]) => `<div><small>${l}</small><b>${pc(p)}</b><small>fair ${fair(p)}</small></div>`).join("")}</div>
     </div>
+    <div class="madd"><span class="match">Dodaj do kuponu:</span>${["g","a","p","s"].map(k => slipBtn(r, k, true)).join("")}</div>
+    ${["g","a","p","s"].map(k => aiBlock(r, k, true)).join("")}
+    ${occasionBlock(r)}
     ${detail(r)}`;
   $("#modal").hidden = false;
   document.body.style.overflow = "hidden";
@@ -1353,6 +1532,232 @@ function monthCard(x){
   </div>`;
 }
 
+// ======================= OCENY AI =======================
+let AG = {}, AGMETA = null;
+if(M.root !== null && M.root !== undefined){
+  fetch(M.root + "agent/" + M.date + ".json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(a => {
+    if(!a || !a.items) return;
+    AG = a.items; AGMETA = a;
+    render(); renderSlip();
+  }).catch(() => {});
+}
+const MKL = {g: "Gol", a: "Asysta", p: "Punkt", s: "3+ SOG"};
+function aiVerdict(r, k){
+  const a = AG[r.id + "|" + k];
+  if(!a) return "";
+  return `<span class="aiv ${a.verdict === "PAS" ? "pas" : "go"}" title="${esc(a.text)}">🤖 ${esc(a.verdict)}</span>`;
+}
+function aiBlock(r, k, withMarket){
+  const a = AG[r.id + "|" + k];
+  if(!a) return "";
+  return `<div class="ai"><div class="ai-h">🤖 Ocena AI${withMarket ? ` – ${MKL[k]}` : ""} <span class="aiv ${a.verdict === "PAS" ? "pas" : "go"}">${esc(a.verdict)}</span></div>
+    <p>${esc(a.text)}</p></div>`;
+}
+
+// ======================= KUPON =======================
+const SLIP_MAX = 5, SLIP_DAYS = 7;
+function loadSlip(){ try{ return JSON.parse(localStorage.getItem("nhl-slip") || "{}") || {}; }catch(e){ return {}; } }
+function saveSlip(sl){
+  const keep = Object.keys(sl).sort().reverse().slice(0, SLIP_DAYS);
+  const out = {}; keep.forEach(d => { if(sl[d] && sl[d].length) out[d] = sl[d]; });
+  try{ localStorage.setItem("nhl-slip", JSON.stringify(out)); }catch(e){}
+}
+const inSlip = (id, k) => (loadSlip()[M.date] || []).some(x => x.id === id && x.k === k);
+function slipBtn(r, k, labelMarket){
+  const on = inSlip(r.id, k);
+  return `<button class="addslip ${on ? "on" : ""}" data-id="${r.id}" data-k="${k}">${on ? "✓ w kuponie" : "＋ do kuponu"}${labelMarket || !on ? `: ${MKL[k]}` : ""}</button>`;
+}
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 2600);
+}
+function toggleSlip(id, k){
+  const r = R.find(x => x.id === id); if(!r) return;
+  const sl = loadSlip(), day = sl[M.date] || [];
+  const i = day.findIndex(x => x.id === id && x.k === k);
+  if(i >= 0){ day.splice(i, 1); }
+  else {
+    if(day.length >= SLIP_MAX){ toast(`Kupon ma już ${SLIP_MAX} typów – usuń któryś, żeby dodać nowy.`); return; }
+    const p = k === "s" ? r.m.s.p3 : r.m[k].p1;
+    day.push({id, k, name: r.name, team: r.team, opp: r.opp, home: r.home, time: r.time, p, img: r.img || ""});
+    toast(`Dodano: ${r.name} – ${MKL[k]}`);
+  }
+  sl[M.date] = day; saveSlip(sl);
+  render(); renderSlip();
+  if(!$("#modal").hidden && $("#mbody .madd")) openPlayer(id);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".addslip");
+  if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  toggleSlip(+b.dataset.id, b.dataset.k);
+}, true);
+
+// rozliczanie: docs/results/RRRR-MM-DD.json (zapisuje automat)
+const RES = {};
+function loadResults(d){
+  if(RES[d] !== undefined || M.root === null || M.root === undefined) return Promise.resolve(RES[d]);
+  return fetch(M.root + "results/" + d + ".json", {cache: "no-store"}).then(r => r.ok ? r.json() : null)
+    .then(j => (RES[d] = j)).catch(() => (RES[d] = null));
+}
+function settle(d, x){
+  const res = RES[d];
+  if(!res) return {st: "wait", lab: "czeka"};
+  const g = Object.values(res.games || {}).find(v => (v.teams || []).includes(x.team));
+  if(!g || !g.final) return {st: "wait", lab: "czeka"};
+  const v = (res.players || {})[String(x.id)];
+  if(!v) return {st: "void", lab: "zwrot – nie zagrał"};
+  const [G, A, P, S] = v;
+  const ok = x.k === "g" ? G >= 1 : x.k === "a" ? A >= 1 : x.k === "p" ? P >= 1 : S >= 3;
+  const det = `${G} G, ${A} A, ${S} SOG`;
+  return ok ? {st: "win", lab: "trafiony", det} : {st: "loss", lab: "nietrafiony", det};
+}
+let SLIP_DAY = null;
+function renderSlip(){
+  const sl = loadSlip(), today = sl[M.date] || [];
+  $("#slipn").textContent = `${today.length}/${SLIP_MAX}`;
+  $("#slipbtn").classList.toggle("has", today.length > 0);
+  if($("#slip").hidden) return;
+  const days = Object.keys(sl).filter(d => sl[d].length).sort().reverse();
+  if(!days.includes(M.date)) days.unshift(M.date);
+  if(!SLIP_DAY || !days.includes(SLIP_DAY)) SLIP_DAY = M.date;
+  const f = d => `${d.slice(8,10)}.${d.slice(5,7)}`;
+  $("#sliptabs").innerHTML = days.map(d => `<button class="segb ${d === SLIP_DAY ? "on" : ""}" data-d="${d}">${d === M.date ? "Ten raport " : ""}${f(d)}</button>`).join("");
+  $("#sliptabs").querySelectorAll("button").forEach(b => b.onclick = () => { SLIP_DAY = b.dataset.d; renderSlip(); });
+  const list = sl[SLIP_DAY] || [];
+  const editable = SLIP_DAY === M.date;
+  loadResults(SLIP_DAY).then(() => {
+    let win = 0, loss = 0, voids = 0;
+    const items = list.map(x => {
+      const s = settle(SLIP_DAY, x);
+      if(s.st === "win") win++; if(s.st === "loss") loss++; if(s.st === "void") voids++;
+      const o = getOdds(x.id, x.k), oddsHtml = editable
+        ? `<input type="number" step="0.01" min="1.01" class="oddin" data-id="${x.id}" data-k="${x.k}" value="${o || ""}" placeholder="kurs"> <span class="evout" data-id="${x.id}" data-k="${x.k}">${evHtml(x.p, o)}</span>`
+        : (o ? `kurs ${n2(o)}` : "");
+      const ai = SLIP_DAY === M.date ? AG[x.id + "|" + x.k] : null;
+      return `<div class="sitem s-${s.st}">
+        <div class="pid">${avatar(x, 36)}<div><b>${esc(x.name)}</b><div class="match">${esc(x.team)} ${x.home ? "vs" : "@"} ${esc(x.opp)} · ${esc(x.time)}</div></div>
+          <span class="sres">${s.st === "win" ? "✓" : s.st === "loss" ? "✗" : s.st === "void" ? "↺" : "…"}</span></div>
+        <div class="sline"><span class="smk">${MKL[x.k]}</span> <b>${pc(x.p)}</b> <span class="match">fair ${fair(x.p)}</span>
+          <span class="slab">${esc(s.lab)}${s.det ? ` · ${esc(s.det)}` : ""}</span></div>
+        ${oddsHtml ? `<div class="sodds">${oddsHtml}</div>` : ""}
+        ${ai ? `<div class="ai small"><span class="aiv ${ai.verdict === "PAS" ? "pas" : "go"}">🤖 ${esc(ai.verdict)}</span> ${esc(ai.text)}</div>`
+             : (editable && Object.keys(AG).length ? `<div class="match small">Brak oceny AI – AI ocenia kandydatów z Typów dnia.</div>` : "")}
+        ${editable ? `<button class="sdel" data-id="${x.id}" data-k="${x.k}">Usuń</button>` : ""}
+      </div>`;
+    }).join("");
+    const settled = win + loss;
+    $("#slipsub").textContent = list.length ? (settled || voids ? `trafione ${win} z ${settled}${voids ? ` · zwroty ${voids}` : ""}` : `${list.length} ${list.length === 1 ? "typ" : "typy"}`) : "";
+    $("#slipbody").innerHTML = items || `<p class="match" style="padding:6px 2px">${editable
+      ? `Kupon jest pusty. Dodaj do ${SLIP_MAX} typów przyciskiem „＋ do kuponu” na karcie zawodnika, w Typach dnia albo w oknie zawodnika.`
+      : "Brak typów z tego dnia."}</p>`;
+    $("#slipbody").querySelectorAll(".sdel").forEach(b => b.onclick = () => toggleSlip(+b.dataset.id, b.dataset.k));
+    $("#slipbody").querySelectorAll(".oddin").forEach(inp => inp.oninput = () => {
+      const id = +inp.dataset.id, k = inp.dataset.k, v = +String(inp.value).replace(",", ".");
+      setOdds(id, k, v > 1 ? v : null);
+      const x = list.find(y => y.id === id && y.k === k);
+      $("#slipbody").querySelector(`.evout[data-id="${id}"][data-k="${k}"]`).innerHTML = evHtml(x.p, v > 1 ? v : null);
+    });
+  });
+}
+$("#slipbtn").onclick = () => { $("#slip").hidden = !$("#slip").hidden; renderSlip(); };
+$("#slipclose").onclick = () => { $("#slip").hidden = true; };
+addEventListener("keydown", e => { if(e.key === "Escape" && !$("#slip").hidden && $("#modal").hidden) $("#slip").hidden = true; });
+
+// ======================= OKAZJE: URODZINY I JUBILEUSZE =======================
+const MS_ICON = {gp: "🏒", g: "🚨", a: "🍎", p: "⭐"};
+const MS_MK = {g: "Gol", a: "Asysta", p: "Punkt"};
+const ddmm = d => `${d.slice(8,10)}.${d.slice(5,7)}.${d.slice(0,4)}`;
+function lata(n){ const d = n % 10, t = n % 100; return n === 1 ? "rok" : (d >= 2 && d <= 4 && !(t >= 12 && t <= 14)) ? "lata" : "lat"; }
+function bdayBadge(r){
+  if(!r.bday) return "";
+  return `<span class="bdb" title="Dziś urodziny – historia meczów w dniu urodzin w oknie zawodnika i w zakładce Okazje">🎂 ${r.bday.age != null ? r.bday.age + " " + lata(r.bday.age) : "urodziny"}</span>`;
+}
+function msBadge(r){
+  if(!r.ms || !r.ms.length) return "";
+  const x = r.ms[0];
+  return `<span class="msb" title="${esc(r.ms.map(m => m.label + (m.need ? ` (brakuje ${m.need})` : "")).join(" · "))}">🏁 ${esc(x.label)}${x.need > 1 ? ` (−${x.need})` : ""}</span>`;
+}
+function bdayLog(r){
+  const L = r.bday.log || [];
+  if(!L.length) return `<p class="match">Jeszcze nigdy nie grał w NHL w dniu urodzin.</p>`;
+  return `<table class="bdlog"><thead><tr><th>Data</th><th>Mecz</th><th>G</th><th>A</th><th>SOG</th></tr></thead><tbody>${L.map(x =>
+    `<tr class="${x[4] + x[5] > 0 ? "hit" : ""} ${x[4] >= 3 ? "ht" : ""}"><td>${ddmm(x[0])}${x[7] === 3 ? " <small>PO</small>" : ""}</td><td>${esc(x[2])} ${x[1] ? "vs" : "@"} ${esc(x[3])}</td><td>${x[4]}${x[4] >= 3 ? " 🎩" : ""}</td><td>${x[5]}</td><td>${x[6]}</td></tr>`).join("")}</tbody></table>`;
+}
+function bdaySummary(r){
+  const b = r.bday, c = r.car || {};
+  if(!b.gp) return `<p class="match" style="margin:10px 0 4px">Jeszcze nigdy nie grał w NHL w dniu urodzin – dziś pierwszy raz.</p>`;
+  const rate = (x, n) => n ? n2(x / n, 2) : "–";
+  const cmp = c.gp ? `<div class="match">Na mecz – w urodziny: <b>${rate(b.g, b.gp)} G · ${rate(b.p, b.gp)} pkt</b>; cała kariera (sezon zasadniczy): ${rate(c.g, c.gp)} G · ${rate(c.p, c.gp)} pkt.</div>` : "";
+  return `<div class="bdstats">
+    <div><small>mecze w urodziny</small><b>${b.gp}</b></div>
+    <div><small>gole</small><b>${b.g}</b></div><div><small>asysty</small><b>${b.a}</b></div>
+    <div><small>z golem</small><b>${b.hg}/${b.gp}</b></div><div><small>z punktem</small><b>${b.hp}/${b.gp}</b></div>
+    <div><small>hat-tricki</small><b>${b.ht}${b.ht ? " 🎩" : ""}</b></div></div>${cmp}`;
+}
+function msList(r){
+  return (r.ms || []).map(m => m.k === "gp"
+    ? `<div class="msrow"><span>${MS_ICON.gp}</span><div class="tn"><b>${esc(m.label)}</b><small>${r.car && r.car.gp ? `ma ${r.car.gp} meczów w sezonie zasadniczym` : "pierwszy mecz w NHL"}</small></div></div>`
+    : `<div class="msrow"><span>${MS_ICON[m.k]}</span><div class="tn"><b>${esc(m.label)}</b><small>ma ${m.have} · brakuje ${m.need} ${m.need === 1 ? "" : `(dziś potrzeba ${m.need}+)`}</small></div>
+        <div class="msp"><b>${pc(m.p)}</b><small>fair ${fair(m.p)}</small></div>${m.need === 1 ? slipBtn(r, m.k) : ""}</div>`).join("");
+}
+function occasionBlock(r){
+  let h = "";
+  if(r.bday) h += `<div class="occ"><h4>🎂 Dziś urodziny${r.bday.age != null ? ` – kończy ${r.bday.age} ${lata(r.bday.age)}` : ""}</h4>${bdaySummary(r)}
+    ${r.bday.gp ? `<details class="bdmore"${r.bday.gp <= 6 ? " open" : ""}><summary>Wszystkie mecze w dniu urodzin (${r.bday.gp})</summary>${bdayLog(r)}</details>` : ""}</div>`;
+  if(r.ms && r.ms.length) h += `<div class="occ"><h4>🏁 Jubileusz w zasięgu</h4>${msList(r)}</div>`;
+  return h;
+}
+function upcomingBdays(days){
+  const base = new Date(M.date + "T12:00:00"), out = [], seen = new Set();
+  R.forEach(r => {
+    if(!r.birth || r.bday || seen.has(r.id)) return;
+    seen.add(r.id);
+    for(let i = 1; i <= days; i++){
+      const d = new Date(base); d.setDate(d.getDate() + i);
+      const md = String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      if(r.birth.slice(5) === md){ out.push({r, i, d}); break; }
+    }
+  });
+  return out.sort((a, b) => a.i - b.i);
+}
+function renderOkazje(){
+  const pool = R.filter(r => !st.game || String(r.gameId) === st.game);
+  const bd = pool.filter(r => r.bday).sort((a, b) => (a.inactive - b.inactive) || (b.m.p.p1 - a.m.p.p1));
+  const ms = pool.filter(r => r.ms && r.ms.length && !r.inactive)
+    .flatMap(r => r.ms.map(m => ({r, m})))
+    .sort((a, b) => (a.m.k === "gp") - (b.m.k === "gp") || (b.m.p || 0) - (a.m.p || 0));
+  const WD = ["niedz.","pon.","wt.","śr.","czw.","pt.","sob."];
+  const up = upcomingBdays(7);
+  const bdCard = r => `<div class="pick">
+    <div class="pick-h">
+      <div class="pid">${avatar(r, 44)}<div><a href="#" class="plink name" data-id="${r.id}">${esc(r.name)} ↗</a><span class="pos"> ${esc(r.pos)}</span>
+        <div class="match"><b>${esc(r.team)}</b> ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)}${r.inactive ? ` · <span class="ev-bad">${esc(r.status)}</span>` : ""}</div></div></div>
+      <div class="pick-p"><div class="mk">🎂 kończy</div><b>${r.bday.age != null ? r.bday.age : "?"}</b><div class="match">${r.bday.age != null ? lata(r.bday.age) : ""}</div></div>
+    </div>
+    ${bdaySummary(r)}
+    ${r.bday.gp ? `<details class="bdmore"${r.bday.gp <= 4 ? " open" : ""}><summary>Mecze w dniu urodzin (${r.bday.gp})</summary>${bdayLog(r)}</details>` : ""}
+    <div class="mtags" style="margin-top:10px">${["g","a","p"].map(k => `<span class="mtag">${MS_MK[k]} dziś <b>${pc(r.m[k].p1)}</b></span>`).join("")}<span class="mtag">Hat-trick <b>${pc(Math.max(0, 1 - Math.exp(-r.m.g.lam) * (1 + r.m.g.lam + r.m.g.lam ** 2 / 2)))}</b></span></div>
+    <div class="pick-odds">${slipBtn(r, "g", true)}${slipBtn(r, "p", true)}</div>
+  </div>`;
+  const msRow = ({r, m}) => `<div class="msrow">${avatar(r, 34)}<div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="msb">${MS_ICON[m.k]} ${esc(m.label)}</span>
+        <small>${esc(r.team)} ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)} · ${m.k === "gp" ? (r.car && r.car.gp ? `ma ${r.car.gp} meczów` : "pierwszy mecz w NHL") : `ma ${m.have}, brakuje ${m.need}${m.need > 1 ? ` – dziś potrzeba ${m.need}+` : ""}`}</small></div>
+        ${m.k === "gp" ? "" : `<div class="msp"><b>${pc(m.p)}</b><small>fair ${fair(m.p)}</small></div>${m.need === 1 ? slipBtn(r, m.k) : ""}`}</div>`;
+  $("#okazje").innerHTML = `
+    <div class="note"><b>Ciekawostka, nie przewaga.</b> Urodziny i jubileusze nie zmieniają procentów modelu – szanse obok to zwykła prognoza na dziś
+      (dla jubileuszu: szansa, że zdobędzie tyle, ile brakuje). Bukmacherzy i kibice lubią te historie, więc kurs na „urodzinowego gola” bywa raczej niższy niż wyższy.
+      Czy w urodziny zawodnicy trafiają częściej, niż przewiduje model, sprawdza backtest (sekcja <i>URODZINY</i> w wynikach).</div>
+
+    <h3 class="sec">🎂 Urodziny dziś <span class="match">– zawodnicy z dzisiejszych meczów; historia z całej kariery w NHL (sezon zasadniczy + play-off)</span></h3>
+    ${bd.length ? `<div class="picks">${bd.map(bdCard).join("")}</div>` : `<p class="match">Dziś nikt z grających nie obchodzi urodzin.</p>`}
+    ${up.length ? `<p class="match" style="margin-top:12px">Urodziny w najbliższych 7 dniach: ${up.map(x => `<a href="#" class="plink" data-id="${x.r.id}">${esc(x.r.name)}</a> (${esc(x.r.team)}, ${WD[x.d.getDay()]} ${String(x.d.getDate()).padStart(2,"0")}.${String(x.d.getMonth()+1).padStart(2,"0")})`).join(", ")}. Czy wtedy grają – zobaczysz w raporcie z tego dnia.</p>` : ""}
+
+    <h3 class="sec">🏁 Jubileusze w zasięgu <span class="match">– dorobek w sezonie zasadniczym NHL (tak liczy liga); setny, dwusetny… mecz albo brakuje ≤ 2 goli, 1 asysty lub ≤ 2 punktów do okrągłej liczby (1., 100., 200.…)</span></h3>
+    ${ms.length ? `<div class="tbox">${ms.slice(0, 15).map(msRow).join("")}</div>${ms.length > 15 ? `<details class="bdmore"><summary>Pokaż pozostałe (${ms.length - 15})</summary><div class="tbox">${ms.slice(15).map(msRow).join("")}</div></details>` : ""}`
+      : `<p class="match">Dziś nikt nie jest blisko okrągłej liczby.</p>`}
+    <p class="match">Okrągły mecz (np. 500.) to święto, ale zwykle nie zmienia roli zawodnika. Przy „brakuje 2+” to inny rynek niż 1+ (np. 2+ gole) – sprawdź, czy bukmacher go oferuje.</p>`;
+}
+
 function renderTop(){
   const pool = R.filter(r => !st.game || String(r.gameId) === st.game);
   const active = pool.filter(r => !r.inactive);
@@ -1433,10 +1838,13 @@ function renderTop(){
 
     ${(() => {
       const HOT_SEC = 5;
+      const rets = active.filter(r => r.retOn);
+      const retHtml = !rets.length ? "" : `<h3 class="sec">🔁 Powroty dziś <span class="match">– zaznaczeni przez Ciebie jako grający; procenty liczone z formy sprzed przerwy</span></h3>
+        <div class="picks">${rets.map(r => pickCard(r, "p", reasons(r, "p"))).join("")}</div>`;
       const list = active.filter(r => ((r.streak || {}).hot_p || 0) >= HOT_SEC)
         .sort((a, b) => (b.streak.hot_p - a.streak.hot_p) || (b.m.p.p1 - a.m.p.p1)).slice(0, 12);
-      if(!list.length) return "";
-      return `<h3 class="sec">🔥 Gorące serie zawodników <span class="match">– punkt w ${HOT_SEC}+ kolejnych meczach (sezon zasadniczy, mecze z rzędu tego zawodnika)</span></h3>
+      if(!list.length) return retHtml;
+      return retHtml + `<h3 class="sec">🔥 Gorące serie zawodników <span class="match">– punkt w ${HOT_SEC}+ kolejnych meczach (sezon zasadniczy, mecze z rzędu tego zawodnika)</span></h3>
         <div class="tgrid">${list.map(r => {
           const sk = r.streak, f = r.f10 || {};
           return `<div class="tbox hotbox"><div class="pid">${avatar(r, 40)}<div><a href="#" class="plink name" data-id="${r.id}">${esc(r.name)}</a>
@@ -1464,6 +1872,8 @@ function renderTop(){
 }
 
 renderGbar();
+renderReturns();
+renderSlip();
 render();
 </script>
 </body>

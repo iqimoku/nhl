@@ -132,6 +132,36 @@ W raporcie, w pasku **🥅 Bramkarze** u góry, możesz zmienić bramkarza każd
 
 W backteście model używa bramkarza, który faktycznie bronił w danym meczu.
 
+## Okazje: urodziny i jubileusze
+
+Zakładka **🎂 Okazje** pokazuje dwie rzeczy.
+
+**Urodziny dziś.** To zawodnicy z dzisiejszych meczów, którzy dziś obchodzą urodziny. Przy każdym widać wiek i historię wszystkich jego meczów NHL w dniu urodzin, z całej kariery (sezon zasadniczy i play-off): gole, asysty, mecze z golem i z punktem oraz hat-tricki 🎩. Są też średnie na mecz w urodziny w porównaniu z całą karierą i dzisiejsze szanse z modelu. Pod spodem jest lista urodzin w najbliższych 7 dniach.
+
+**Jubileusze w zasięgu.** Dorobek kariery liczymy w sezonie zasadniczym, bo tak liczy NHL. Lista obejmuje 100., 200.… mecz w NHL oraz przypadki, gdy do okrągłej liczby (1., 100., 200.…) brakuje najwyżej 2 goli, 1 asysty albo 2 punktów. Szansa obok to prawdopodobieństwo, że zawodnik zdobędzie dziś tyle, ile brakuje. Liczymy ją z tego samego modelu, np. przy 2 brakujących golach to szansa na 2+ gole.
+
+Odznaki 🎂 i 🏁 pojawiają się też na kartach zawodników, w Typach dnia i w oknie zawodnika.
+
+Urodziny i jubileusze **nie zmieniają procentów modelu**. Czy w urodziny zawodnicy trafiają częściej, niż przewiduje model, sprawdza backtest w sekcji *URODZINY* w wynikach. Dopóki backtest tego nie pokaże, traktuj to jako ciekawostkę. Rynek lubi takie historie, więc kurs bywa przez nie raczej niższy.
+
+## Kupon (maks. 5 typów) i rozliczanie
+
+Na karcie zawodnika, w Typach dnia i w oknie zawodnika jest przycisk **＋ do kuponu**. Kupon (przycisk 🎫 u góry) mieści 5 typów na dany raport i zapamiętuje się w twojej przeglądarce przez 7 dni. Przy każdym typie możesz wpisać kurs, a strona policzy EV.
+
+Rozliczanie jest automatyczne. Przy każdym przebiegu model pobiera wyniki meczów z 2 ostatnich dni (`docs/results/`). Typ jest wtedy **zielony** (trafiony), **czerwony** (nietrafiony), szary „zwrot” (zawodnik nie zagrał) albo „czeka” (mecz się jeszcze nie skończył). Wyniki nocnych meczów pojawiają się po porannym przebiegu (11:00).
+
+## Agent AI – ocena typu (Claude)
+
+Po raporcie automat wysyła do modelu Claude (Anthropic) do 30 najlepszych kandydatów. Wysyła tylko liczby z naszego modelu, bez żadnych danych o tobie. Claude ocenia każdego kandydata w najwyżej 5 zdaniach, jak zdyscyplinowany sharp bettor, i daje werdykt „GRAJ od kursu X” albo „PAS”. Oceny widać na kartach, w Typach dnia, w oknie zawodnika i w kuponie. AI może się mylić, a jego ocena nie jest pewnikiem.
+
+Uruchomienie (raz):
+1. Załóż konto na **console.anthropic.com**, dodaj środki (Billing) i ustaw **limit wydatków** (Limits), np. 10 $ miesięcznie.
+2. W Console otwórz **API Keys → Create Key** i skopiuj klucz (`sk-ant-…`). Pokazuje się tylko raz.
+3. W repozytorium na GitHubie wejdź w **Settings → Secrets and variables → Actions → New repository secret**. Nazwa: `ANTHROPIC_API_KEY`, wartość: klucz. Klucza nie wklejaj nigdzie indziej, ani do plików, ani do commitów.
+4. Uruchom **Actions → Raport NHL → Run workflow**.
+
+Koszt: jeden przebieg z modelem `claude-sonnet-5-5` to kilka do kilkunastu centów. Gdy kandydaci nie zmienili się od poprzedniego przebiegu, agent nie wywołuje API wcale. Wychodzi zwykle 3–8 $ miesięcznie. Model zmienisz zmienną `AGENT_MODEL` w kroku „Agent AI” w `raport.yml`. Bez klucza wszystko działa jak dotąd, tylko bez ocen AI. Błąd agenta nigdy nie blokuje raportu.
+
 ## Bezpieczeństwo (przegląd wg OWASP Top 10)
 
 | Ryzyko OWASP | Co zrobiono |

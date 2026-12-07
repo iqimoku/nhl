@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Okazje dnia: urodziny zawodników i jubileusze (okrągłe liczby meczów, goli, asyst, punktów).
+
+- urodziny: zawodnik gra dziś w dniu urodzin -> historia WSZYSTKICH jego meczów NHL w dniu urodzin
+  (sezon zasadniczy + play-off, cała kariera),
+- jubileusze: dorobek kariery w sezonie zasadniczym (tak liczy NHL) i odległość do najbliższej okrągłej liczby.
+
+Nic tutaj nie zmienia procentów modelu – to informacja. Szansę na jubileusz liczymy z TEGO SAMEGO
+skalibrowanego modelu (np. „brakuje 2 goli” = szansa na 2+ gole dziś).
+"""
+from __future__ import annotations
+
+import datetime as dt
+import math
+from concurrent.futures import ThreadPoolExecutor
+
+API = "https://api-web.nhle.com/v1"
+
+# okrągłe liczby (dorobek w sezonie zasadniczym)
+MARKS = {
+    "g": [1] + list(range(100, 1001, 100)),
+    "a": [1] + list(range(100, 1501, 100)),
+    "p": [1] + list(range(100, 2001, 100)),
+}
+MAX_NEED = {"g": 2, "a": 1, "p": 2}          # pokazujemy, gdy do jubileuszu brakuje najwyżej tylu
+NAME = {"g": "gol", "a": "asysta", "p": "punkt"}
+
+
+def _int(v):
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return 0
+
+
+def pois_ge(lam: float, k: int) -> float:
+    if k <= 0:
+        return 1.0
+    return max(0.0, 1.0 - sum(math.exp(-lam) * lam ** i / math.factorial(i) for i in range(k)))
+
+
+def birthday_md(birth: str, day: dt.date):
+    """Dzień urodzin w danym roku jako MM-DD; 29.02 w roku nieprzestępnym = 28.02."""
+    if len(birth or "") != 10:
+        return None
+    md = birth[5:]
+    if md == "02-29" and not (day.year % 4 == 0 and (day.year % 100 != 0 or day.year % 400 == 0)):
+        md = "02-28"
+    return md
+
+
+def is_birthday(birth: str, day: dt.date) -> bool:
+    return birthday_md(birth, day) == day.isoformat()[5:]
+
+
+def age_on(birth: str, day: dt.date):
+    try:
+        b = dt.date.fromisoformat(birth)
+    except (TypeError, ValueError):
+        return None
+    return day.year - b.year - ((day.month, day.day) < (b.month, b.day))
+
+
+def landing(http, pid):
+    return http.get(f"{API}/player/{pid}/landing", ttl_hours=10.0) or {}
+
+
+def career_seasons(land):
+    """[(sezon, typ meczu)] – tylko NHL, sezon zasadniczy (2) i play-off (3)."""
+    out = set()
+    for s in land.get("seasonTotals", []) or []:
+        if s.get("leagueAbbrev") == "NHL" and s.get("gameTypeId") in (2, 3) and _int(s.get("season")):
+            out.add((_int(s["season"]), s["gameTypeId"]))
+    return sorted(out)
+
+
+def birthday_history(http, pid, birth, land, live_season, day: dt.date):
+    """Wszystkie mecze NHL zawodnika rozegrane w dniu jego urodzin (przed dzisiejszym)."""
+    md_birth = birth[5:]
+    log = []
+    for season, gt in career_seasons(land):
+        ttl = 6.0 if season >= live_season else None
+        data = http.get(f"{API}/player/{pid}/game-log/{season}/{gt}", ttl_hours=ttl) or {}
+        for g in data.get("gameLog", []) or []:
+            d = g.get("gameDate", "")
+            if len(d) != 10 or d >= day.isoformat():
+                continue
+            md = d[5:]
+            leap_alt = md_birth == "02-29" and md == "02-28" and birthday_md(birth, dt.date.fromisoformat(d)) == "02-28"
+            if md != md_birth and not leap_alt:
+                continue
+            G, A = _int(g.get("goals")), _int(g.get("assists"))
+            log.append([d, int(g.get("homeRoadFlag") == "H"), g.get("teamAbbrev") or "",
+                        g.get("opponentAbbrev") or "", G, A, _int(g.get("shots")), gt])
+    log.sort(key=lambda x: x[0], reverse=True)
+    gp = len(log)
+    G = sum(x[4] for x in log)
+    A = sum(x[5] for x in log)
+    return {
+        "gp": gp, "g": G, "a": A, "p": G + A, "s": sum(x[6] for x in log),
+        "hg": sum(1 for x in log if x[4] > 0), "hp": sum(1 for x in log if x[4] + x[5] > 0),
+        "ht": sum(1 for x in log if x[4] >= 3),
+        "log": log,
+    }
+
+
+def career_totals(land):
+    rs = ((land.get("careerTotals") or {}).get("regularSeason")) or {}
+    return {"gp": _int(rs.get("gamesPlayed")), "g": _int(rs.get("goals")),
+            "a": _int(rs.get("assists")), "p": _int(rs.get("points"))}
+
+
+def next_mark(kind, val):
+    return next((m for m in MARKS[kind] if m > val), None)
+
+
+def milestones(tot, row):
+    """Jubileusze, które zawodnik może osiągnąć dziś. Szansa z modelu (skalibrowana lambda)."""
+    out = []
+    nxt = tot["gp"] + 1
+    if tot["gp"] and nxt % 100 == 0:
+        out.append({"k": "gp", "mark": nxt, "need": 0, "label": f"{nxt}. mecz w NHL"})
+    for k in ("g", "a", "p"):
+        val = tot[k]
+        mark = next_mark(k, val)
+        if not mark:
+            continue
+        need = mark - val
+        if tot["gp"] == 0:
+            continue                       # brak danych o karierze albo debiutant – nie zgadujemy
+        if need > MAX_NEED[k]:
+            continue
+        lam = row["m"][k]["lam"]
+        if mark == 1:
+            label = {"g": "pierwszy gol w NHL", "a": "pierwsza asysta w NHL", "p": "pierwszy punkt w NHL"}[k]
+        else:
+            label = f"{mark}. {NAME[k]} w NHL"
+        out.append({"k": k, "mark": mark, "need": need, "have": val, "label": label,
+                    "p": round(pois_ge(lam, need), 4)})
+    return out
+
+
+def enrich(http, rows, day: dt.date, live_season: int, workers: int = 8, quiet=False):
+    """Dopisuje do wierszy: row['bday'] (urodziny) i row['ms'] (jubileusze + dorobek kariery)."""
+    want = [r for r in rows if not r.get("inactive") or r.get("ret")]
+    want_ids = {r["id"] for r in want}
+    want += [r for r in rows if is_birthday(r.get("birth", ""), day) and r["id"] not in want_ids]
+
+    def one(r):
+        land = landing(http, r["id"])
+        tot = career_totals(land)
+        if tot["gp"]:
+            r["car"] = tot
+            ms = milestones(tot, r)
+            if ms:
+                r["ms"] = ms
+        if is_birthday(r.get("birth", ""), day):
+            h = birthday_history(http, r["id"], r["birth"], land, live_season, day)
+            h["age"] = age_on(r["birth"], day)
+            r["bday"] = h
+
+    n_err = 0
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for f in [ex.submit(one, r) for r in want]:
+            try:
+                f.result()
+            except Exception:
+                n_err += 1
+    if not quiet:
+        nb = sum(1 for r in rows if r.get("bday"))
+        nm = sum(1 for r in rows if r.get("ms"))
+        print(f"Okazje: urodziny {nb}, jubileusze {nm}" + (f" (błędy pobierania: {n_err})" if n_err else ""))
