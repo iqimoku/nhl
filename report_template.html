@@ -509,7 +509,7 @@ table.mini{background:var(--panel)}
 .bdlog tr.hit td{color:var(--good)}
 .bdlog tr.ht td{font-weight:700}
 details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:6px}
-.msrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.msrow{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .msrow:last-child{border-bottom:0}
 .msrow .tn{flex:1;min-width:0}
 .msrow .tn small{display:block;color:var(--muted);font-size:11.5px}
@@ -1761,10 +1761,34 @@ function bdaySummary(r){
     <div><small>z golem</small><b>${b.hg}/${b.gp}</b></div><div><small>z punktem</small><b>${b.hp}/${b.gp}</b></div>
     <div><small>hat-tricki</small><b>${b.ht}${b.ht ? " 🎩" : ""}</b></div></div>${cmp}`;
 }
+const MS_NOUN = {g: ["gol", "gola", "goli"], a: ["asysta", "asysty", "asyst"], p: ["punkt", "punkty", "punktów"]};
+function msHist(r, m){
+  // poprzednie jubileusze tego samego rodzaju – pełna historia z kariery (sezon zasadniczy)
+  const h = (r.msh || {})[m.k];
+  if(!h || !h.items || !h.items.length) return "";
+  const vs = i => `${esc(i.team)} ${i.home ? "vs" : "@"} ${esc(i.opp)}`;
+  if(m.k === "gp"){
+    const pts = h.items.reduce((s, i) => s + i.g + i.a, 0);
+    return `<details class="bdmore"><summary>Poprzednie okrągłe mecze (${h.n}) – ${h.g} G · ${h.a} A · punkt w ${h.hp}/${h.n}</summary>
+      <div class="bdwrap"><table class="bdlog"><thead><tr><th>Mecz nr</th><th>Data</th><th>Mecz</th><th>G</th><th>A</th><th>SOG</th></tr></thead><tbody>${h.items.map(i =>
+        `<tr class="${i.g + i.a > 0 ? "hit" : ""}"><td><b>${i.mark}.</b></td><td>${ddmm(i.d)}</td><td>${vs(i)}</td><td>${i.g}</td><td>${i.a}</td><td>${i.s}</td></tr>`).join("")}</tbody></table></div>
+      <p class="match">Na mecz w okrągłych meczach: ${n2(pts / h.n, 2)} pkt${r.car && r.car.gp ? ` (cała kariera ${n2(r.car.p / r.car.gp, 2)})` : ""}.${h.logged && r.car && Math.abs(h.logged - r.car.gp) > 3 ? ` Uwaga: w logach meczów jest ${h.logged} z ${r.car.gp} meczów – numeracja może być przesunięta.` : ""}</p></details>`;
+  }
+  const noun = MS_NOUN[m.k];
+  const waits = h.items.filter(i => i.mark > 1);
+  const avgW = waits.length ? waits.reduce((s, i) => s + i.wait, 0) / waits.length : null;
+  return `<details class="bdmore"><summary>Poprzednie jubileusze (${h.items.length}) – jak szło i ile trwało</summary>
+    <div class="bdwrap"><table class="bdlog"><thead><tr><th>Jubileusz</th><th>Data</th><th>Mecz</th><th>G</th><th>A</th><th>Czekał</th></tr></thead><tbody>${h.items.map(i =>
+      `<tr><td><b>${i.mark === 1 ? `1. ${noun[0]}` : `${i.mark}. ${noun[0]}`}</b></td><td>${ddmm(i.d)}</td><td>${vs(i)}</td><td>${i.g}</td><td>${i.a}</td>
+        <td>${i.mark === 1 ? `${i.wait}. mecz w NHL` : i.wait > 0 ? `${i.wait} m.` : "od razu"}</td></tr>`).join("")}</tbody></table></div>
+    <p class="match">„Czekał” = ile meczów minęło od chwili, gdy brakowało mu ${h.need} ${h.need === 1 ? noun[0] : h.need < 5 ? noun[1] : noun[2]} (jak dziś), do jubileuszu.
+      ${avgW != null ? `Średnio <b>${n2(avgW, 1)} m.</b>${h.exp_wait ? `; przy jego średniej z kariery „powinno” to trwać ok. ${n2(h.exp_wait, 1)} m.` : ""}
+      ${h.exp_wait && avgW > h.exp_wait * 1.5 ? " – przy okrągłych liczbach zwykle się zacinał." : h.exp_wait && avgW < h.exp_wait * 0.75 ? " – okrągłe liczby wpadały mu szybciej niż zwykle." : ""}` : ""}</p></details>`;
+}
 function msList(r){
   return (r.ms || []).map(m => m.k === "gp"
-    ? `<div class="msrow"><span>${MS_ICON.gp}</span><div class="tn"><b>${esc(m.label)}</b><small>${r.car && r.car.gp ? `ma ${r.car.gp} meczów w sezonie zasadniczym` : "pierwszy mecz w NHL"}</small></div></div>`
-    : `<div class="msrow"><span>${MS_ICON[m.k]}</span><div class="tn"><b>${esc(m.label)}</b><small>ma ${m.have} · brakuje ${m.need} ${m.need === 1 ? "" : `(dziś potrzeba ${m.need}+)`}</small></div>
+    ? `<div class="msrow"><span>${MS_ICON.gp}</span><div class="tn"><b>${esc(m.label)}</b><small>${r.car && r.car.gp ? `ma ${r.car.gp} meczów w sezonie zasadniczym` : "pierwszy mecz w NHL"}</small>${msHist(r, m)}</div></div>`
+    : `<div class="msrow"><span>${MS_ICON[m.k]}</span><div class="tn"><b>${esc(m.label)}</b><small>ma ${m.have} · brakuje ${m.need} ${m.need === 1 ? "" : `(dziś potrzeba ${m.need}+)`}</small>${msHist(r, m)}</div>
         <div class="msp"><b>${pc(m.p)}</b><small>fair ${fair(m.p)}</small></div>${m.need === 1 ? slipBtn(r, m.k) : ""}</div>`).join("");
 }
 function fatOf(t){ return (M.fat || {})[t] || null; }
@@ -1979,7 +2003,7 @@ function renderOkazje(){
     <div class="pick-odds">${slipBtn(r, "g", true)}${slipBtn(r, "p", true)}</div>
   </div>`;
   const msRow = ({r, m}) => `<div class="msrow">${avatar(r, 34)}<div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="msb">${MS_ICON[m.k]} ${esc(m.label)}</span>
-        <small>${esc(r.team)} ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)} · ${m.k === "gp" ? (r.car && r.car.gp ? `ma ${r.car.gp} meczów` : "pierwszy mecz w NHL") : `ma ${m.have}, brakuje ${m.need}${m.need > 1 ? ` – dziś potrzeba ${m.need}+` : ""}`}</small></div>
+        <small>${esc(r.team)} ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)} · ${m.k === "gp" ? (r.car && r.car.gp ? `ma ${r.car.gp} meczów` : "pierwszy mecz w NHL") : `ma ${m.have}, brakuje ${m.need}${m.need > 1 ? ` – dziś potrzeba ${m.need}+` : ""}`}</small>${msHist(r, m)}</div>
         ${m.k === "gp" ? "" : `<div class="msp"><b>${pc(m.p)}</b><small>fair ${fair(m.p)}</small></div>${m.need === 1 ? slipBtn(r, m.k) : ""}`}</div>`;
   $("#okazje").innerHTML = `
     <div class="note"><b>Ciekawostka, nie przewaga.</b> Urodziny, rewanże, rodzinne strony i jubileusze nie zmieniają procentów modelu – szanse obok to zwykła prognoza na dziś

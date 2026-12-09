@@ -158,6 +158,49 @@ def milestones(tot, row):
     return out
 
 
+def milestone_history(log, ms):
+    """Jak zawodnikowi szło przy POPRZEDNICH jubileuszach tego samego rodzaju (sezon zasadniczy, cała kariera).
+    gp: jego 100., 200.… mecz – wynik w tym meczu.
+    g/a/p: mecz, w którym padł 1., 100., 200.… gol/asysta/punkt, oraz ile meczów „czekał” od chwili,
+           gdy brakowało mu tyle, ile brakuje dziś (presja jubileuszu)."""
+    rs = sorted((x for x in log if x[7] == 2), key=lambda x: x[0])   # chronologicznie, tylko sezon zasadniczy
+    out = {}
+    for m in ms:
+        k = m["k"]
+        if k == "gp":
+            items = []
+            for mark in range(100, m["mark"], 100):
+                if mark <= len(rs):
+                    x = rs[mark - 1]
+                    items.append({"mark": mark, "d": x[0], "home": x[1], "team": x[2], "opp": x[3],
+                                  "g": x[4], "a": x[5], "s": x[6]})
+            if items:
+                out["gp"] = {"items": items, "n": len(items), "g": sum(i["g"] for i in items),
+                             "a": sum(i["a"] for i in items), "hp": sum(1 for i in items if i["g"] + i["a"] > 0),
+                             "logged": len(rs)}
+            continue
+        val = (lambda x: x[4]) if k == "g" else (lambda x: x[5]) if k == "a" else (lambda x: x[4] + x[5])
+        need = max(1, m.get("need") or 1)
+        items, cum, start_idx = [], 0, {}
+        marks = [mk for mk in MARKS[k] if mk < m["mark"]]
+        for i, x in enumerate(rs):
+            before = cum
+            cum += val(x)
+            for mk in marks:
+                if mk not in start_idx and cum >= mk - need and mk - need > 0:
+                    start_idx[mk] = i + 1          # liczymy od następnego meczu po osiągnięciu stanu „brakuje need”
+                if before < mk <= cum:
+                    # dla mk - need <= 0 (np. 1. gol) „czekanie” = mecze od debiutu
+                    s0 = start_idx.get(mk, 0)
+                    items.append({"mark": mk, "d": x[0], "home": x[1], "team": x[2], "opp": x[3],
+                                  "g": x[4], "a": x[5], "s": x[6], "wait": i - s0 + 1})
+        if items:
+            rate = (cum / len(rs)) if rs else 0
+            out[k] = {"items": items, "need": need, "logged_total": cum,
+                      "exp_wait": round(need / rate, 1) if rate > 0 else None}   # ile meczów „powinno” to trwać przy jego średniej
+    return out
+
+
 def enrich(http, rows, day: dt.date, live_season: int, workers: int = 8, quiet=False):
     """Dopisuje do wierszy: row['bday'] (urodziny) i row['ms'] (jubileusze + dorobek kariery)."""
     want = [r for r in rows if not r.get("inactive") or r.get("ret")]
@@ -173,7 +216,11 @@ def enrich(http, rows, day: dt.date, live_season: int, workers: int = 8, quiet=F
             if ms:
                 r["ms"] = ms
         bday = is_birthday(r.get("birth", ""), day)
-        log = career_log(http, r["id"], land, live_season, day) if (bday or r.get("htown")) else None
+        log = career_log(http, r["id"], land, live_season, day) if (bday or r.get("htown") or r.get("ms")) else None
+        if r.get("ms"):
+            msh = milestone_history(log, r["ms"])
+            if msh:
+                r["msh"] = msh
         if bday:
             h = birthday_history(http, r["id"], r["birth"], land, live_season, day, log)
             h["age"] = age_on(r["birth"], day)

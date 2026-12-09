@@ -151,6 +151,10 @@ Na górze listy są pierwsze mecze w pierwszym roku po transferze, oznaczone �
 
 Miejsce urodzenia bierzemy ze składów NHL. Współrzędne miejscowości są w pliku `places_na.json`, zbudowanym z GeoNames (CC BY 4.0) przez `tools/build_places.py`. Hale są w pliku `arenas.py`.
 
+Przy każdym jubileuszu jest rozwijana historia **poprzednich jubileuszy tego samego rodzaju** z całej kariery (sezon zasadniczy):
+- **Okrągły mecz (np. 700.).** Jak grał w swoim 100., 200., … 600. meczu: data, rywal, gole, asysty, strzały, liczba meczów z punktem i średnia na mecz w porównaniu z karierą.
+- **Okrągły gol, asysta lub punkt.** Kiedy i z kim padł 1., 100., 200.… Ile meczów „czekał” od chwili, gdy brakowało mu tyle, ile dziś, do samego jubileuszu, w porównaniu z tym, ile powinno to trwać przy jego średniej. Tak widać, czy przy okrągłych liczbach się zacinał.
+
 Odznaki ⚔️, 🏡, 🎂 i 🏁 pojawiają się też na kartach zawodników, w Typach dnia i w oknie zawodnika.
 
 Urodziny, rewanże i jubileusze **nie zmieniają procentów modelu**. Czy w takich meczach zawodnicy trafiają częściej, niż przewiduje model, sprawdza backtest w sekcjach *URODZINY*, *REWANŻ* i *RODZINNE STRONY* w wynikach. Dopóki backtest tego nie pokaże, traktuj to jako ciekawostkę. Rynek lubi takie historie, więc kurs bywa przez nie raczej niższy.
