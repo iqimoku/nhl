@@ -172,3 +172,57 @@ def enrich(http, rows, day: dt.date, live_season: int, workers: int = 8, quiet=F
         nb = sum(1 for r in rows if r.get("bday"))
         nm = sum(1 for r in rows if r.get("ms"))
         print(f"Okazje: urodziny {nb}, jubileusze {nm}" + (f" (błędy pobierania: {n_err})" if n_err else ""))
+
+
+UPCOMING_DAYS = 7
+
+
+def upcoming(http, day: dt.date, get_schedule, get_roster, live_season: int, workers: int = 8, days: int = UPCOMING_DAYS):
+    """Urodziny w kolejnych dniach – WSZYSTKIE drużyny (nie tylko dzisiejsze), z informacją, czy w dniu urodzin
+    drużyna gra (data meczu wg czasu lokalnego w USA/Kanadzie, jak liczy NHL) i z historią meczów w urodziny."""
+    sched = {}                                   # data -> {drużyna: (rywal, u_siebie, startUTC)}
+    for i in range(1, days + 1):
+        d = day + dt.timedelta(days=i)
+        games = get_schedule(http, d)
+        sched[d] = {}
+        for g in games:
+            a, h = g["awayTeam"]["abbrev"], g["homeTeam"]["abbrev"]
+            st = g.get("startTimeUTC", "")
+            sched[d][a] = (h, False, st)
+            sched[d][h] = (a, True, st)
+    teams = sorted({t for v in sched.values() for t in v})
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        rosters = list(ex.map(lambda t: get_roster(http, t, None), teams))
+    found, seen = [], set()
+    for roster in rosters:
+        for p in roster:
+            if p["id"] in seen or not p.get("birth"):
+                continue
+            seen.add(p["id"])
+            for i in range(1, days + 1):
+                d = day + dt.timedelta(days=i)
+                if is_birthday(p["birth"], d):
+                    g = sched[d].get(p["team"])
+                    found.append({"id": p["id"], "name": p["name"], "team": p["team"], "pos": p["pos"],
+                                  "img": p.get("img", ""), "birth": p["birth"], "date": d.isoformat(), "age": age_on(p["birth"], d),
+                                  "opp": g[0] if g else None, "home": g[1] if g else None, "utc": g[2] if g else None})
+                    break
+
+    def hist(e):
+        if not e["opp"]:
+            return
+        land = landing(http, e["id"])
+        tot = career_totals(land)
+        h = birthday_history(http, e["id"], e["birth"], land, live_season, dt.date.fromisoformat(e["date"]))
+        e["bd"] = {k: h[k] for k in ("gp", "g", "a", "p", "hg", "hp", "ht")}
+        e["car"] = tot
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for f in [ex.submit(hist, e) for e in found]:
+            try:
+                f.result()
+            except Exception:
+                pass
+    found.sort(key=lambda e: (e["date"], e["opp"] is None, e["team"], e["name"]))
+    print(f"Okazje: nadchodzące urodziny {len(found)} (z meczem w dniu urodzin: {sum(1 for e in found if e['opp'])})")
+    return found
+

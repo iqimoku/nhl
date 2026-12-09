@@ -615,6 +615,35 @@ def build_row(pl, game, games, as_of, team_dates, factors, season, gk=None):
         "og": ({"id": g_opp["id"], "name": g_opp["name"], "sv": g_opp["sv"], "rel": g_rel,
                 "how": (gk or {}).get(opp, {}).get("how", "")} if g_opp else None),
         "m": m, "season": season,
+        "rv": revenge(all_hist, team, opp, is_home, as_of),
+    }
+
+
+REVENGE_FRESH_DAYS = 365     # „pierwszy rok po transferze”
+REVENGE_MIN_GP = 10          # była drużyna = co najmniej tyle meczów w niej (nie kilka spotkań po przejęciu z waivers)
+
+
+def revenge(all_hist, team, opp, is_home, as_of: dt.date):
+    """Mecz przeciw byłej drużynie (z logów ostatnich sezonów). None, gdy zawodnik nie grał w drużynie rywala."""
+    if not team or team == opp:
+        return None
+    former = [g for g in all_hist if g["team"] == opp]
+    if len(former) < REVENGE_MIN_GP:
+        return None
+    left = former[-1]["date"]
+    after = [g for g in all_hist if g["date"] > left and g["opp"] == opp and g["team"] != opp]
+    try:
+        days = (as_of - dt.date.fromisoformat(left)).days
+    except ValueError:
+        days = None
+    return {
+        "gp_for": len(former), "first_for": former[0]["date"], "left": left, "days": days,
+        "fresh": days is not None and days <= REVENGE_FRESH_DAYS,
+        "first": not after,                                            # pierwszy mecz przeciw byłej drużynie
+        "arena": (not is_home) and not any(not g["home"] for g in after),   # pierwszy powrót do ich hali
+        "for": {"g": sum(g["g"] for g in former), "a": sum(g["a"] for g in former), "p": sum(g["p"] for g in former)},
+        "after": {"gp": len(after), "g": sum(g["g"] for g in after), "a": sum(g["a"] for g in after),
+                  "p": sum(g["p"] for g in after), "hp": sum(1 for g in after if g["p"] > 0)},
     }
 
 
@@ -751,6 +780,9 @@ def write_csv(rows, path: Path):
             w.writerow([csv_safe(fn(r)) for _, fn in CSV_COLS])
 
 
+LAST_BNEXT = None   # nadchodzące urodziny (special.upcoming) – do strony
+
+
 def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, csv_url: str | None = None,
                elc_url: str | None = None):
     """root – ścieżka do katalogu głównego strony (tryb GitHub Pages), None w trybie lokalnym."""
@@ -767,6 +799,7 @@ def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, c
         "calib": (CALIB or {}).get("_info"),
         "calp": {k: v for k, v in (CALIB or {}).items() if k != "_info"} or None,
         "rchg": LAST_RCHG,
+        "bnext": LAST_BNEXT,
         "goalies": {t: v for t, v in LAST_GOALIES.items() if v},
         "th2h": {str(k): v for k, v in LAST_TEAM_H2H.items()},
         "th2h_from": season_label(season_minus(season, TEAM_H2H_SEASONS - 1)),
@@ -777,6 +810,7 @@ def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, c
             "away": f'{nm(g["awayTeam"].get("placeName"))} {nm(g["awayTeam"].get("commonName"))}'.strip(),
             "home": f'{nm(g["homeTeam"].get("placeName"))} {nm(g["homeTeam"].get("commonName"))}'.strip(),
             "time": next((r["time"] for r in rows if r["gameId"] == g["id"]), ""),
+            "utc": str(g.get("startTimeUTC", ""))[:20],
         } for g in games],
     }
     payload = json.dumps({"meta": meta, "rows": rows}, ensure_ascii=False).replace("</", "<\\/")
@@ -890,7 +924,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     import numpy as np
     global CALIB
     saved, CALIB = CALIB, None
-    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "bd")}
+    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "bd", "rv")}
     names = []
     day = start
     try:
@@ -913,6 +947,8 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
                 cols["hp"].append(r["streak"]["hot_p"])
                 cols["luck"].append(r["luck"]["diff"])
                 cols["bd"].append(1.0 if special.is_birthday(r.get("birth", ""), day) else 0.0)
+                rv = r.get("rv")
+                cols["rv"].append(0.0 if not rv else 3.0 if rv["first"] else 2.0 if rv["fresh"] else 1.0)
                 names.append((r["name"], r["team"], r["opp"]))
             print(f"  {day}: {len(games)} meczów, {n_day} zawodników ocenionych", flush=True)
             day += dt.timedelta(days=1)
@@ -955,6 +991,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     report_streaks(list(zip(D["sg"], D["sp"], D["luck"], P["Gol 1+"][0], P["Punkt 1+"][0],
                             P["Gol 1+"][1], P["Punkt 1+"][1], D["hg"], D["hp"])))
     report_birthday(D, P)
+    report_revenge(D, P)
 
     path = out_dir / f"backtest_{start}_{end}.csv"
     with path.open("w", newline="", encoding="utf-8-sig") as f:
@@ -994,6 +1031,30 @@ def evaluate(D, cal, title, detail_buckets=True):
                 continue
             parts.append(f"{p[m].mean()*100:4.0f}→{y[m].mean()*100:4.0f}%")
         print(f"  {label:<11} " + "  ".join(parts))
+
+
+def _flag_table(P, groups):
+    print(f"  {'Rynek':<12}{'Grupa':<30}{'N':>7}{'Prognoza':>11}{'Faktycznie':>12}{'Wskaźnik':>10}{'±':>8}")
+    for label in ("Gol 1+", "Asysta 1+", "Punkt 1+", "Strzały 3+"):
+        p, y = P[label]
+        for grp, mm in groups:
+            n = int(mm.sum())
+            if n < 30:
+                print(f"  {label:<12}{grp:<30}{n:>7}   (za mało danych)")
+                continue
+            pm, ym = float(p[mm].mean()), float(y[mm].mean())
+            se = (pm * (1 - pm) / n) ** 0.5 / pm if pm > 0 else 0
+            print(f"  {label:<12}{grp:<30}{n:>7}{pm*100:>10.1f}%{ym*100:>11.1f}%{ym/pm if pm else 0:>10.2f}{1.96*se:>8.2f}")
+
+
+def report_revenge(D, P):
+    """Mecze przeciw byłej drużynie: czy zawodnik trafia częściej, niż przewidział model?"""
+    rv = D["rv"]
+    print("\n=== REWANŻ – MECZE PRZECIWKO BYŁEJ DRUŻYNIE ===")
+    print("Wskaźnik = faktycznie / prognoza modelu. Jeśli 1,00 mieści się w przedziale ±, „rewanż” nic nie dodaje.")
+    _flag_table(P, [("pierwszy raz vs była drużyna", rv == 3), ("kolejny, < 1 roku po odejściu", rv == 2),
+                    ("kolejny, > 1 roku po odejściu", rv == 1), ("wszystkie rewanże", rv > 0),
+                    ("pozostałe mecze", rv == 0)])
 
 
 def report_birthday(D, P):
@@ -1118,8 +1179,10 @@ def main(argv=None):
             write_status(site, day, 0, nxt)
         return
     print(f"Meczów: {len(games)}, zawodników: {len(rows)}")
+    global LAST_BNEXT
     try:
         special.enrich(http, rows, day, season_of(dt.date.today()), a.workers)
+        LAST_BNEXT = special.upcoming(http, day, get_schedule, get_roster, season_of(dt.date.today()), a.workers)
     except Exception as e:  # urodziny i jubileusze nie mogą zablokować raportu
         print(f"  ! Okazje (urodziny/jubileusze) pominięte: {e}", file=sys.stderr)
     if site:

@@ -136,13 +136,20 @@ W backteście model używa bramkarza, który faktycznie bronił w danym meczu.
 
 Zakładka **🎂 Okazje** pokazuje dwie rzeczy.
 
-**Urodziny dziś.** To zawodnicy z dzisiejszych meczów, którzy dziś obchodzą urodziny. Przy każdym widać wiek i historię wszystkich jego meczów NHL w dniu urodzin, z całej kariery (sezon zasadniczy i play-off): gole, asysty, mecze z golem i z punktem oraz hat-tricki 🎩. Są też średnie na mecz w urodziny w porównaniu z całą karierą i dzisiejsze szanse z modelu. Pod spodem jest lista urodzin w najbliższych 7 dniach.
+**Urodziny dziś.** To zawodnicy z dzisiejszych meczów, którzy dziś obchodzą urodziny. Przy każdym widać wiek i historię wszystkich jego meczów NHL w dniu urodzin, z całej kariery (sezon zasadniczy i play-off): gole, asysty, mecze z golem i z punktem oraz hat-tricki 🎩. Są też średnie na mecz w urodziny w porównaniu z całą karierą i dzisiejsze szanse z modelu. Zawodnicy, którzy dziś raczej nie zagrają (np. bez meczów w sezonie), są w osobnej, krótkiej linijce. Niżej jest lista urodzin w najbliższych 7 dniach dla wszystkich drużyn NHL. Przy każdym zawodniku widać, czy jego drużyna gra w dniu urodzin, z kim i o której u nas, oraz jak mu szło w urodziny wcześniej. Dzień urodzin liczymy według daty meczu w Ameryce. Mecz z poniedziałku w USA zaczyna się u nas zwykle we wtorek w nocy.
 
 **Jubileusze w zasięgu.** Dorobek kariery liczymy w sezonie zasadniczym, bo tak liczy NHL. Lista obejmuje 100., 200.… mecz w NHL oraz przypadki, gdy do okrągłej liczby (1., 100., 200.…) brakuje najwyżej 2 goli, 1 asysty albo 2 punktów. Szansa obok to prawdopodobieństwo, że zawodnik zdobędzie dziś tyle, ile brakuje. Liczymy ją z tego samego modelu, np. przy 2 brakujących golach to szansa na 2+ gole.
 
-Odznaki 🎂 i 🏁 pojawiają się też na kartach zawodników, w Typach dnia i w oknie zawodnika.
+**Rewanż ⚔️, czyli mecz przeciw byłej drużynie.** Za byłą drużynę liczymy klub, w którym zawodnik rozegrał co najmniej 10 meczów w ostatnich 6 sezonach. Przy każdym zawodniku widać:
+- ile meczów i punktów zrobił w tamtym klubie i ile dni temu odszedł,
+- jak mu szło przeciw nim po odejściu,
+- czy to **pierwszy mecz przeciw byłej drużynie** i czy **pierwszy powrót do ich hali**.
 
-Urodziny i jubileusze **nie zmieniają procentów modelu**. Czy w urodziny zawodnicy trafiają częściej, niż przewiduje model, sprawdza backtest w sekcji *URODZINY* w wynikach. Dopóki backtest tego nie pokaże, traktuj to jako ciekawostkę. Rynek lubi takie historie, więc kurs bywa przez nie raczej niższy.
+Na górze listy są pierwsze mecze w pierwszym roku po transferze, oznaczone 🔥.
+
+Odznaki ⚔️, 🎂 i 🏁 pojawiają się też na kartach zawodników, w Typach dnia i w oknie zawodnika.
+
+Urodziny, rewanże i jubileusze **nie zmieniają procentów modelu**. Czy w takich meczach zawodnicy trafiają częściej, niż przewiduje model, sprawdza backtest w sekcjach *URODZINY* i *REWANŻ* w wynikach. Dopóki backtest tego nie pokaże, traktuj to jako ciekawostkę. Rynek lubi takie historie, więc kurs bywa przez nie raczej niższy.
 
 ## Kupon (maks. 5 typów) i rozliczanie
 

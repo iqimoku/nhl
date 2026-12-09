@@ -51,7 +51,7 @@ Zasady:
   („należy mu się” nie działa); 13+ meczów bez punktu = zawodnik punktuje RZADZIEJ niż model zakłada (utrata roli);
   „pech na strzałach” jest już uwzględniony w modelu; H2H z kilku meczów to głównie szum; gorąca ręka daje najwyżej
   niewielki efekt.
-- Urodziny i jubileusze to ciekawostka: nie zmieniają szansy (rynek raczej obniża przez nie kurs); możesz o nich wspomnieć jednym zdaniem.
+- Urodziny, mecz przeciw byłej drużynie („rewanż”) i jubileusze to ciekawostka: nie zmieniają szansy (rynek raczej obniża przez nie kurs); możesz o nich wspomnieć jednym zdaniem.
 - Zwracaj uwagę na: spadek minut (TOI) = ryzyko roli; bramkarz rywala „przewidywany” = trzeba potwierdzić;
   powrót po przerwie = możliwy limit minut; mała próba danych.
 - Werdykt: „GRAJ od kursu X” (X = kurs_min, z przecinkiem) albo „PAS” (gdy ryzyka przeważają mimo wysokiej szansy).
@@ -137,6 +137,9 @@ def facts(r, k, p, meta):
         "urodziny_dzis": ({"konczy_lat": r["bday"].get("age"), "mecze_w_urodziny": r["bday"].get("gp"),
                            "gole_w_urodziny": r["bday"].get("g"), "punkty_w_urodziny": r["bday"].get("p")}
                           if r.get("bday") else None),
+        "przeciw_bylej_druzynie": ({"meczow_w_tej_druzynie": r["rv"]["gp_for"], "dni_od_odejscia": r["rv"]["days"],
+                                    "pierwszy_raz": r["rv"]["first"], "pierwszy_powrot_do_hali": r["rv"]["arena"],
+                                    "po_odejsciu": r["rv"]["after"]} if r.get("rv") else None),
         "jubileusz_w_zasiegu": [m["label"] + (f" (brakuje {m['need']})" if m.get("need") else "") for m in r.get("ms") or []] or None,
         "model_skalibrowany": bool(meta.get("calib")),
     }

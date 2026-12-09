@@ -463,6 +463,18 @@ table.mini{background:var(--panel)}
 .bdb,.msb{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .bdb{background:color-mix(in srgb,#E879F9 16%,transparent);color:#E879F9}
 .msb{background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold)}
+.rvb{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;background:color-mix(in srgb,#FB923C 16%,transparent);color:#FB923C}
+.rvb.hot{background:#FB923C;color:#2B1000}
+:root[data-theme="light"] .rvb:not(.hot){color:#C2410C}
+.rvrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.rvrow:last-child{border-bottom:0}
+.rvrow .tn{flex:1 1 260px;min-width:0}
+.rvrow .tn small{display:block;color:var(--muted);font-size:12px;line-height:1.5}
+.rvrow .rvp{display:flex;gap:14px;flex:none;align-items:center}
+.rvrow .rvp div{text-align:right}
+.rvrow .rvp b{font-family:var(--display);font-size:18px;font-weight:600;display:block}
+.rvrow .rvp small{color:var(--muted);font-size:11px}
+@media (max-width:720px){ .rvrow .rvp{flex-wrap:wrap;width:100%;gap:8px 14px} .rvrow .rvp .addslip{flex:1 1 140px} }
 :root[data-theme="light"] .bdb{color:#A21CAF}
 .occ{margin-top:12px;padding:12px 14px;border-radius:var(--r-md);background:var(--raised);font-size:13px;line-height:1.55}
 .occ h4{margin:0 0 6px;font-family:var(--display);font-size:17px;font-weight:600}
@@ -470,7 +482,7 @@ table.mini{background:var(--panel)}
 .bdstats div{display:flex;flex-direction:column}
 .bdstats small{color:var(--muted);font-size:11px}
 .bdstats b{font-family:var(--display);font-size:20px;font-weight:600}
-.bdlog{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px;font-variant-numeric:tabular-nums}
+.bdlog{min-width:0;width:100%;table-layout:auto;border-collapse:collapse;font-size:12.5px;margin-top:6px;font-variant-numeric:tabular-nums}
 .bdlog td,.bdlog th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
 .bdlog th{color:var(--muted);font-weight:600;font-size:11.5px}
 .bdlog tr.hit td{color:var(--good)}
@@ -483,6 +495,22 @@ details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margi
 .msrow .msp{text-align:right;flex:none}
 .msrow .msp b{font-family:var(--display);font-size:18px;font-weight:600;display:block}
 .msrow .msp small{color:var(--muted);font-size:11px}
+.bdwrap{overflow-x:auto;max-width:100%}
+.plays{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px;padding:5px 10px;border-radius:8px;font-size:12.5px;font-weight:700;
+  background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.plays.no{background:var(--raised);color:var(--muted);font-weight:600}
+.whenpl{font-size:12px;color:var(--muted);margin-top:2px}
+.bnday{margin-top:14px}
+.bnday h4{font-family:var(--display);font-size:17px;font-weight:600;margin:0 0 2px}
+.bnday h4 small{font-family:var(--body);font-size:12px;font-weight:400;color:var(--muted)}
+.bnrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.bnrow:last-child{border-bottom:0}
+.bnrow .tn{flex:1;min-width:0}
+.bnrow .tn small{display:block;color:var(--muted);font-size:11.5px}
+.bnrow .age{flex:none;text-align:right;font-family:var(--display);font-size:20px;font-weight:600}
+.bnrow .age small{display:block;font-family:var(--body);font-size:10.5px;color:var(--muted);font-weight:400}
+.bnrow.off{opacity:.55}
+.bnrow .plays{margin:0 0 0 6px;padding:2px 8px;font-size:11.5px}
 .note{padding:10px 14px;border-radius:var(--r-md);background:var(--raised);font-size:12.5px;line-height:1.55;color:var(--muted)}
 .tab[data-m="okazje"]{color:#E879F9;border-color:color-mix(in srgb,#E879F9 40%,var(--line))}
 .tab[data-m="okazje"].on{background:#E879F9;border-color:#E879F9;color:#2A0530}
@@ -520,7 +548,7 @@ details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margi
     <button class="tab" data-m="p">Punkty</button>
     <button class="tab" data-m="s">Strzały</button>
     <button class="tab" data-m="top">Typy dnia</button>
-    <button class="tab" data-m="okazje" title="Urodziny i jubileusze">🎂<span class="tl"> Okazje</span></button>
+    <button class="tab" data-m="okazje" title="Urodziny, rewanże i jubileusze">🎂<span class="tl"> Okazje</span></button>
   </div>
 
   <div id="top" hidden></div>
@@ -883,7 +911,7 @@ const LBL = {g:"G", a:"A", p:"PKT", s:"SOG"};
 function cols(){
   const m = st.m, L = LBL[m];
   const base = [
-    {k:"name", t:"Zawodnik", l:true, v:r=>r.name, h:r=>`${avatar(r, 34)}<span class="name">${esc(r.name)}</span>${r.retOn ? `<span class="retb" style="margin-left:6px">🔁 powrót</span>` : ""}<span class="pos">${esc(r.pos)}${r.num?" #"+r.num:""}</span><button class="tog ${OPEN.has(r.id)?"on":""}" data-id="${r.id}">H2H ${OPEN.has(r.id)?"▾":"▸"}</button>${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive?`<span class="badge">${esc(r.status)}</span>`:""}`},
+    {k:"name", t:"Zawodnik", l:true, v:r=>r.name, h:r=>`${avatar(r, 34)}<span class="name">${esc(r.name)}</span>${r.retOn ? `<span class="retb" style="margin-left:6px">🔁 powrót</span>` : ""}<span class="pos">${esc(r.pos)}${r.num?" #"+r.num:""}</span><button class="tog ${OPEN.has(r.id)?"on":""}" data-id="${r.id}">H2H ${OPEN.has(r.id)?"▾":"▸"}</button>${rvBadge(r)}${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive?`<span class="badge">${esc(r.status)}</span>`:""}`},
     {k:"match", t:"Mecz", l:true, v:r=>r.game, h:r=>`<b>${esc(r.team)}</b> <span class="match">${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)}</span>`
       + (r.og ? `<br><span class="gk ${r.og.rel>=1.06?"up":r.og.rel<=0.94?"down":""}" title="Bramkarz rywala (${esc(r.og.how)}); × ${n2(r.og.rel)} do goli względem ich średniego bramkarza">🥅 ${esc(r.og.name)} ${svf(r.og.sv)}${r.og.manual?" ✎":r.og.how.startsWith("faktyczny")?"":" ?"}</span>` : "")},
   ];
@@ -957,7 +985,7 @@ function playerCard(r, i){
       <div class="pc-id"><a href="#" class="plink pc-name" data-id="${r.id}">${esc(r.name)}</a>
         <div class="pc-meta">${esc(r.pos)}${r.num ? " #" + r.num : ""} · <b>${esc(r.team)}</b> ${r.home ? "vs" : "@"} ${esc(r.opp)} · ${esc(r.time)}</div></div>
       <span class="pc-rank">${i + 1}</span></div>
-    <div class="pc-badges">${r.retOn ? `<span class="retb">🔁 powrót po ${r.ret.missed} m.</span>` : ""}${hotBadge(r)}${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive ? `<span class="badge">${esc(r.status)}</span>` : ""}</div>
+    <div class="pc-badges">${r.retOn ? `<span class="retb">🔁 powrót po ${r.ret.missed} m.</span>` : ""}${hotBadge(r)}${rvBadge(r)}${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive ? `<span class="badge">${esc(r.status)}</span>` : ""}</div>
     <div class="odds">${MK4.map(([k, lab, fn]) => { const p = fn(r);
       return `<button class="ob ${st.m === k ? "on" : ""} ${p >= HI[k] ? "hi" : ""}" data-id="${r.id}" aria-label="${lab}: ${pc(p)}, kurs fair ${fair(p)}">
         <span>${lab}</span><b>${pc(p)}</b><small>${fair(p)}</small></button>`; }).join("")}</div>
@@ -1307,7 +1335,7 @@ function pickCard(r, k, why){
   return `<div class="pick">
     <div class="pick-h">
       <div class="pid">${avatar(r, 44)}<div><a href="#" class="plink name" data-id="${r.id}" title="Pokaż H2H, formę i miesiące">${esc(r.name)} ↗</a><span class="pos"> ${esc(r.pos)}</span>
-        <div class="match"><b>${esc(r.team)}</b> ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)}</div>${r.bday || r.ms ? `<div class="pc-badges">${bdayBadge(r)}${msBadge(r)}</div>` : ""}</div></div>
+        <div class="match"><b>${esc(r.team)}</b> ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)}</div>${r.bday || r.ms || r.rv ? `<div class="pc-badges">${rvBadge(r)}${bdayBadge(r)}${msBadge(r)}</div>` : ""}</div></div>
       <div class="pick-p"><div class="mk">${mk.name}</div><b>${pc(p)}</b><div class="match">kurs fair ${fair(p)}</div></div>
     </div>
     ${quickH2H(r, k)}
@@ -1681,8 +1709,8 @@ function msBadge(r){
 function bdayLog(r){
   const L = r.bday.log || [];
   if(!L.length) return `<p class="match">Jeszcze nigdy nie grał w NHL w dniu urodzin.</p>`;
-  return `<table class="bdlog"><thead><tr><th>Data</th><th>Mecz</th><th>G</th><th>A</th><th>SOG</th></tr></thead><tbody>${L.map(x =>
-    `<tr class="${x[4] + x[5] > 0 ? "hit" : ""} ${x[4] >= 3 ? "ht" : ""}"><td>${ddmm(x[0])}${x[7] === 3 ? " <small>PO</small>" : ""}</td><td>${esc(x[2])} ${x[1] ? "vs" : "@"} ${esc(x[3])}</td><td>${x[4]}${x[4] >= 3 ? " 🎩" : ""}</td><td>${x[5]}</td><td>${x[6]}</td></tr>`).join("")}</tbody></table>`;
+  return `<div class="bdwrap"><table class="bdlog"><thead><tr><th>Data</th><th>Mecz</th><th>G</th><th>A</th><th>SOG</th></tr></thead><tbody>${L.map(x =>
+    `<tr class="${x[4] + x[5] > 0 ? "hit" : ""} ${x[4] >= 3 ? "ht" : ""}"><td>${ddmm(x[0])}${x[7] === 3 ? " <small>PO</small>" : ""}</td><td>${esc(x[2])} ${x[1] ? "vs" : "@"} ${esc(x[3])}</td><td>${x[4]}${x[4] >= 3 ? " 🎩" : ""}</td><td>${x[5]}</td><td>${x[6]}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function bdaySummary(r){
   const b = r.bday, c = r.car || {};
@@ -1701,13 +1729,44 @@ function msList(r){
     : `<div class="msrow"><span>${MS_ICON[m.k]}</span><div class="tn"><b>${esc(m.label)}</b><small>ma ${m.have} · brakuje ${m.need} ${m.need === 1 ? "" : `(dziś potrzeba ${m.need}+)`}</small></div>
         <div class="msp"><b>${pc(m.p)}</b><small>fair ${fair(m.p)}</small></div>${m.need === 1 ? slipBtn(r, m.k) : ""}</div>`).join("");
 }
+function rvBadge(r){
+  const v = r.rv;
+  if(!v) return "";
+  const hot = v.first && v.fresh;
+  const lab = v.first ? (v.fresh ? "🔥 1. raz vs była drużyna" : "⚔️ 1. raz vs była drużyna") : `⚔️ vs była drużyna${v.fresh ? " (< 1 rok)" : ""}`;
+  return `<span class="rvb ${hot ? "hot" : ""}" title="${esc(rvText(r))}">${lab}</span>`;
+}
+function rvText(r){
+  const v = r.rv;
+  const a = v.after;
+  return `Grał w ${r.opp}: ${v.gp_for} m. (${ddmm(v.first_for)} – ${ddmm(v.left)}), ${v.for.g} G, ${v.for.a} A. `
+    + `Odszedł ${v.days != null ? v.days + " dni temu" : ""}. `
+    + (v.first ? "Dziś pierwszy mecz przeciw nim." : `Po odejściu vs ${r.opp}: ${a.gp} m., ${a.g} G, ${a.a} A, punkt w ${a.hp}/${a.gp}.`)
+    + (v.arena ? ` Pierwszy powrót do ich hali.` : "");
+}
+function rvInfo(r){
+  const v = r.rv, a = v.after;
+  return `<small>Grał w <b>${esc(r.opp)}</b>: ${v.gp_for} m. (${ddmm(v.first_for)} – ${ddmm(v.left)}) · ${v.for.g} G · ${v.for.a} A · odszedł ${v.days != null ? `<b>${v.days} dni temu</b>` : ""}</small>
+    <small>${v.first ? `<b>Dziś pierwszy mecz przeciw byłej drużynie</b>` : `Po odejściu vs ${esc(r.opp)}: ${a.gp} m. · ${a.g} G · ${a.a} A · punkt w ${a.hp}/${a.gp}`}${v.arena ? ` · <b>pierwszy powrót do ich hali</b>` : (r.home ? " · gra u siebie" : "")}</small>`;
+}
 function occasionBlock(r){
   let h = "";
+  if(r.rv) h += `<div class="occ"><h4>⚔️ Mecz przeciw byłej drużynie ${rvBadge(r)}</h4>${rvInfo(r)}</div>`;
   if(r.bday) h += `<div class="occ"><h4>🎂 Dziś urodziny${r.bday.age != null ? ` – kończy ${r.bday.age} ${lata(r.bday.age)}` : ""}</h4>${bdaySummary(r)}
     ${r.bday.gp ? `<details class="bdmore"${r.bday.gp <= 6 ? " open" : ""}><summary>Wszystkie mecze w dniu urodzin (${r.bday.gp})</summary>${bdayLog(r)}</details>` : ""}</div>`;
   if(r.ms && r.ms.length) h += `<div class="occ"><h4>🏁 Jubileusz w zasięgu</h4>${msList(r)}</div>`;
   return h;
 }
+const WD_PL = ["niedz.","pon.","wt.","śr.","czw.","pt.","sob."];
+function plWhen(utc){
+  // data i godzina meczu w Polsce (mecze NHL zaczynają się u nas zwykle w nocy – już następnego dnia)
+  const d = utc ? new Date(utc) : null;
+  if(!d || isNaN(d)) return "";
+  const f = new Intl.DateTimeFormat("pl-PL", {timeZone: "Europe/Warsaw", weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+  return f.format(d).replace(",", "");
+}
+function usDay(iso){ const d = new Date(iso + "T12:00:00"); return `${WD_PL[d.getDay()]} ${iso.slice(8,10)}.${iso.slice(5,7)}`; }
+function gameUtc(r){ const g = M.games.find(g => g.id === r.gameId); return g ? g.utc : ""; }
 function upcomingBdays(days){
   const base = new Date(M.date + "T12:00:00"), out = [], seen = new Set();
   R.forEach(r => {
@@ -1721,9 +1780,51 @@ function upcomingBdays(days){
   });
   return out.sort((a, b) => a.i - b.i);
 }
+function renderBnext(up, WD){
+  const B = M.bnext;
+  if(!Array.isArray(B)){            // starszy raport bez terminarza – lista tylko z dzisiejszych składów
+    return up.length ? `<p class="match" style="margin-top:12px">Urodziny w najbliższych 7 dniach: ${up.map(x => `<a href="#" class="plink" data-id="${x.r.id}">${esc(x.r.name)}</a> (${esc(x.r.team)}, ${WD[x.d.getDay()]} ${String(x.d.getDate()).padStart(2,"0")}.${String(x.d.getMonth()+1).padStart(2,"0")})`).join(", ")}.</p>` : "";
+  }
+  if(!B.length) return "";
+  const days = [...new Set(B.map(e => e.date))].sort();
+  const nPlay = B.filter(e => e.opp).length;
+  const row = e => {
+    const link = R.some(r => r.id === e.id) ? `<a href="#" class="plink" data-id="${e.id}"><b>${esc(e.name)}</b></a>` : `<b>${esc(e.name)}</b>`;
+    const b = e.bd;
+    const hist = b ? (b.gp ? `w urodziny dotąd: ${b.gp} m. · ${b.g} G · ${b.a} A · punkt w ${b.hp}/${b.gp}${b.ht ? ` · ${b.ht}× hat-trick 🎩` : ""}` : "jeszcze nie grał w NHL w urodziny") : "";
+    return `<div class="bnrow ${e.opp ? "" : "off"}">${avatar(e, 34)}<div class="tn">${link} <span class="pos">${esc(e.pos)}</span>
+      ${e.opp ? `<span class="plays">▶ ${esc(e.team)} ${e.home ? "vs" : "@"} ${esc(e.opp)}</span>` : `<span class="plays no">${esc(e.team)} nie gra tego dnia</span>`}
+      <small>${e.opp ? `u nas: ${esc(plWhen(e.utc))}` : ""}${e.opp && hist ? " · " : ""}${esc(hist)}</small></div>
+      <div class="age">${e.age}<small>${lata(e.age)}</small></div></div>`;
+  };
+  return `<h3 class="sec">📅 Urodziny w najbliższych 7 dniach <span class="match">– wszystkie drużyny NHL; ${nPlay} z ${B.length} zawodników gra w dniu urodzin.
+      Dzień urodzin = data meczu w Ameryce; u nas mecz zaczyna się zwykle w nocy, więc już następnego dnia.</span></h3>
+    <div class="tbox">${days.map(d => {
+      const L = B.filter(e => e.date === d);
+      return `<div class="bnday"><h4>${usDay(d)} <small>· ${L.filter(e => e.opp).length} gra w urodziny</small></h4>${L.map(row).join("")}</div>`;
+    }).join("")}</div>
+    <p class="match">To składy na dziś – do dnia meczu ktoś może wypaść (kontuzja, zmiana składu). Sprawdź w raporcie z tego dnia.</p>`;
+}
+
+function renderRevenge(pool){
+  const rank = r => r.rv.first && r.rv.fresh ? 0 : r.rv.first ? 1 : r.rv.fresh ? 2 : 3;
+  const L = pool.filter(r => r.rv && (!r.inactive || r.retOn)).sort((a, b) => rank(a) - rank(b) || b.m.p.p1 - a.m.p.p1);
+  const head = `<h3 class="sec">⚔️ Rewanż – mecze przeciw byłej drużynie <span class="match">– na górze pierwszy mecz po transferze; dane z ostatnich 6 sezonów</span></h3>`;
+  if(!L.length) return head + `<p class="match">Dziś nikt nie gra przeciw byłej drużynie.</p>`;
+  return head + `<div class="tbox">${L.map(r => `<div class="rvrow">${avatar(r, 40)}
+      <div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="pos">${esc(r.pos)}</span> ${rvBadge(r)}
+        <small>${esc(r.team)} ${r.home ? "vs" : "@"} ${esc(r.opp)} · u nas: ${esc(plWhen(gameUtc(r)) || r.time)}</small>${rvInfo(r)}</div>
+      <div class="rvp"><div><small>Gol</small><b>${pc(r.m.g.p1)}</b></div><div><small>Punkt</small><b>${pc(r.m.p.p1)}</b></div>${slipBtn(r, "g", true)}${slipBtn(r, "p", true)}</div>
+    </div>`).join("")}</div>
+    <p class="match">„Rewanż” to głośna historia – bukmacherzy i kibice ją znają, więc kurs bywa niższy. Procenty to zwykła prognoza modelu;
+      czy przeciw byłej drużynie (zwłaszcza za pierwszym razem) zawodnicy trafiają częściej, sprawdza backtest – sekcja <i>REWANŻ</i>.</p>`;
+}
+
 function renderOkazje(){
   const pool = R.filter(r => !st.game || String(r.gameId) === st.game);
-  const bd = pool.filter(r => r.bday).sort((a, b) => (a.inactive - b.inactive) || (b.m.p.p1 - a.m.p.p1));
+  const bdAll = pool.filter(r => r.bday);
+  const bd = bdAll.filter(r => !r.inactive || r.retOn).sort((a, b) => b.m.p.p1 - a.m.p.p1);
+  const bdOut = bdAll.filter(r => r.inactive && !r.retOn);
   const ms = pool.filter(r => r.ms && r.ms.length && !r.inactive)
     .flatMap(r => r.ms.map(m => ({r, m})))
     .sort((a, b) => (a.m.k === "gp") - (b.m.k === "gp") || (b.m.p || 0) - (a.m.p || 0));
@@ -1735,6 +1836,8 @@ function renderOkazje(){
         <div class="match"><b>${esc(r.team)}</b> ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)}${r.inactive ? ` · <span class="ev-bad">${esc(r.status)}</span>` : ""}</div></div></div>
       <div class="pick-p"><div class="mk">🎂 kończy</div><b>${r.bday.age != null ? r.bday.age : "?"}</b><div class="match">${r.bday.age != null ? lata(r.bday.age) : ""}</div></div>
     </div>
+    <div class="plays">▶ Gra w urodziny – ${esc(r.team)} ${r.home ? "vs" : "@"} ${esc(r.opp)}</div>
+    <div class="whenpl">Urodziny ${usDay(M.date)} (data meczu w Ameryce) · u nas: ${esc(plWhen(gameUtc(r)) || r.time)}</div>
     ${bdaySummary(r)}
     ${r.bday.gp ? `<details class="bdmore"${r.bday.gp <= 4 ? " open" : ""}><summary>Mecze w dniu urodzin (${r.bday.gp})</summary>${bdayLog(r)}</details>` : ""}
     <div class="mtags" style="margin-top:10px">${["g","a","p"].map(k => `<span class="mtag">${MS_MK[k]} dziś <b>${pc(r.m[k].p1)}</b></span>`).join("")}<span class="mtag">Hat-trick <b>${pc(Math.max(0, 1 - Math.exp(-r.m.g.lam) * (1 + r.m.g.lam + r.m.g.lam ** 2 / 2)))}</b></span></div>
@@ -1744,13 +1847,17 @@ function renderOkazje(){
         <small>${esc(r.team)} ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)} · ${m.k === "gp" ? (r.car && r.car.gp ? `ma ${r.car.gp} meczów` : "pierwszy mecz w NHL") : `ma ${m.have}, brakuje ${m.need}${m.need > 1 ? ` – dziś potrzeba ${m.need}+` : ""}`}</small></div>
         ${m.k === "gp" ? "" : `<div class="msp"><b>${pc(m.p)}</b><small>fair ${fair(m.p)}</small></div>${m.need === 1 ? slipBtn(r, m.k) : ""}`}</div>`;
   $("#okazje").innerHTML = `
-    <div class="note"><b>Ciekawostka, nie przewaga.</b> Urodziny i jubileusze nie zmieniają procentów modelu – szanse obok to zwykła prognoza na dziś
+    <div class="note"><b>Ciekawostka, nie przewaga.</b> Urodziny, rewanże i jubileusze nie zmieniają procentów modelu – szanse obok to zwykła prognoza na dziś
       (dla jubileuszu: szansa, że zdobędzie tyle, ile brakuje). Bukmacherzy i kibice lubią te historie, więc kurs na „urodzinowego gola” bywa raczej niższy niż wyższy.
       Czy w urodziny zawodnicy trafiają częściej, niż przewiduje model, sprawdza backtest (sekcja <i>URODZINY</i> w wynikach).</div>
 
     <h3 class="sec">🎂 Urodziny dziś <span class="match">– zawodnicy z dzisiejszych meczów; historia z całej kariery w NHL (sezon zasadniczy + play-off)</span></h3>
     ${bd.length ? `<div class="picks">${bd.map(bdCard).join("")}</div>` : `<p class="match">Dziś nikt z grających nie obchodzi urodzin.</p>`}
-    ${up.length ? `<p class="match" style="margin-top:12px">Urodziny w najbliższych 7 dniach: ${up.map(x => `<a href="#" class="plink" data-id="${x.r.id}">${esc(x.r.name)}</a> (${esc(x.r.team)}, ${WD[x.d.getDay()]} ${String(x.d.getDate()).padStart(2,"0")}.${String(x.d.getMonth()+1).padStart(2,"0")})`).join(", ")}. Czy wtedy grają – zobaczysz w raporcie z tego dnia.</p>` : ""}
+    ${bdOut.length ? `<p class="match" style="margin-top:10px">Urodziny mają też (w składzie, ale dziś raczej nie zagrają): ${bdOut.map(r => `<a href="#" class="plink" data-id="${r.id}">${esc(r.name)}</a> (${esc(r.team)}, ${r.bday.age} ${lata(r.bday.age)} – ${esc(r.status)})`).join(", ")}.</p>` : ""}
+
+    ${renderBnext(up, WD)}
+
+    ${renderRevenge(pool)}
 
     <h3 class="sec">🏁 Jubileusze w zasięgu <span class="match">– dorobek w sezonie zasadniczym NHL (tak liczy liga); setny, dwusetny… mecz albo brakuje ≤ 2 goli, 1 asysty lub ≤ 2 punktów do okrągłej liczby (1., 100., 200.…)</span></h3>
     ${ms.length ? `<div class="tbox">${ms.slice(0, 15).map(msRow).join("")}</div>${ms.length > 15 ? `<details class="bdmore"><summary>Pokaż pozostałe (${ms.length - 15})</summary><div class="tbox">${ms.slice(15).map(msRow).join("")}</div></details>` : ""}`
