@@ -76,9 +76,8 @@ def career_seasons(land):
     return sorted(out)
 
 
-def birthday_history(http, pid, birth, land, live_season, day: dt.date):
-    """Wszystkie mecze NHL zawodnika rozegrane w dniu jego urodzin (przed dzisiejszym)."""
-    md_birth = birth[5:]
+def career_log(http, pid, land, live_season, day: dt.date):
+    """Wszystkie mecze NHL zawodnika przed `day`: [data, dom 1/0, drużyna, rywal, G, A, SOG, typ 2/3]."""
     log = []
     for season, gt in career_seasons(land):
         ttl = 6.0 if season >= live_season else None
@@ -87,14 +86,14 @@ def birthday_history(http, pid, birth, land, live_season, day: dt.date):
             d = g.get("gameDate", "")
             if len(d) != 10 or d >= day.isoformat():
                 continue
-            md = d[5:]
-            leap_alt = md_birth == "02-29" and md == "02-28" and birthday_md(birth, dt.date.fromisoformat(d)) == "02-28"
-            if md != md_birth and not leap_alt:
-                continue
-            G, A = _int(g.get("goals")), _int(g.get("assists"))
             log.append([d, int(g.get("homeRoadFlag") == "H"), g.get("teamAbbrev") or "",
-                        g.get("opponentAbbrev") or "", G, A, _int(g.get("shots")), gt])
+                        g.get("opponentAbbrev") or "", _int(g.get("goals")), _int(g.get("assists")),
+                        _int(g.get("shots")), gt])
     log.sort(key=lambda x: x[0], reverse=True)
+    return log
+
+
+def summarize(log):
     gp = len(log)
     G = sum(x[4] for x in log)
     A = sum(x[5] for x in log)
@@ -104,6 +103,23 @@ def birthday_history(http, pid, birth, land, live_season, day: dt.date):
         "ht": sum(1 for x in log if x[4] >= 3),
         "log": log,
     }
+
+
+def birthday_history(http, pid, birth, land, live_season, day: dt.date, log=None):
+    """Wszystkie mecze NHL zawodnika rozegrane w dniu jego urodzin (przed dzisiejszym)."""
+    md_birth = birth[5:]
+    out = []
+    for x in (log if log is not None else career_log(http, pid, land, live_season, day)):
+        md = x[0][5:]
+        leap_alt = md_birth == "02-29" and md == "02-28" and birthday_md(birth, dt.date.fromisoformat(x[0])) == "02-28"
+        if md == md_birth or leap_alt:
+            out.append(x)
+    return summarize(out)
+
+
+def arena_history(log, arena_team):
+    """Mecze jako GOŚĆ w hali drużyny `arena_team` (cała kariera)."""
+    return summarize([x for x in log if not x[1] and x[3] == arena_team])
 
 
 def career_totals(land):
@@ -156,10 +172,15 @@ def enrich(http, rows, day: dt.date, live_season: int, workers: int = 8, quiet=F
             ms = milestones(tot, r)
             if ms:
                 r["ms"] = ms
-        if is_birthday(r.get("birth", ""), day):
-            h = birthday_history(http, r["id"], r["birth"], land, live_season, day)
+        bday = is_birthday(r.get("birth", ""), day)
+        log = career_log(http, r["id"], land, live_season, day) if (bday or r.get("htown")) else None
+        if bday:
+            h = birthday_history(http, r["id"], r["birth"], land, live_season, day, log)
             h["age"] = age_on(r["birth"], day)
             r["bday"] = h
+        if r.get("htown"):
+            arena = r["opp"] if not r.get("home") else r["team"]
+            r["htown"]["hist"] = arena_history(log, arena)
 
     n_err = 0
     with ThreadPoolExecutor(max_workers=workers) as ex:
@@ -214,7 +235,7 @@ def upcoming(http, day: dt.date, get_schedule, get_roster, live_season: int, wor
         land = landing(http, e["id"])
         tot = career_totals(land)
         h = birthday_history(http, e["id"], e["birth"], land, live_season, dt.date.fromisoformat(e["date"]))
-        e["bd"] = {k: h[k] for k in ("gp", "g", "a", "p", "hg", "hp", "ht")}
+        e["bd"] = {k: h[k] for k in ("gp", "g", "a", "p", "hg", "hp", "ht", "log")}
         e["car"] = tot
     with ThreadPoolExecutor(max_workers=workers) as ex:
         for f in [ex.submit(hist, e) for e in found]:

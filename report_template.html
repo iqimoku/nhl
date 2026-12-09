@@ -465,6 +465,27 @@ table.mini{background:var(--panel)}
 .msb{background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold)}
 .rvb{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;background:color-mix(in srgb,#FB923C 16%,transparent);color:#FB923C}
 .rvb.hot{background:#FB923C;color:#2B1000}
+.ppb{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;background:var(--accent-soft);color:var(--accent)}
+.ppb.up{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.ppb.down{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.htb{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;background:color-mix(in srgb,#34D399 15%,transparent);color:#34D399}
+:root[data-theme="light"] .htb{color:#047857}
+.ftb{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.ftb.opp{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+.fgrid h5{margin:0 0 4px;font-size:13px}
+.fgrid ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.55}
+.fgrid li.bad{color:var(--bad)} .fgrid li.good{color:var(--good)}
+.fgame{padding:12px 0;border-bottom:1px solid var(--line)} .fgame:last-child{border-bottom:0}
+.fgame .fh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+@media (max-width:720px){ .fgrid{grid-template-columns:1fr} }
+.ppbars{display:flex;gap:4px;align-items:flex-end;height:46px;margin:8px 0 2px}
+.ppbars i{flex:1;max-width:26px;border-radius:3px 3px 0 0;background:var(--line);position:relative}
+.ppbars i.on{background:var(--accent)}
+.ppstats{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px}
+.ppstats div{display:flex;flex-direction:column}
+.ppstats small{color:var(--muted);font-size:11px}
+.ppstats b{font-family:var(--display);font-size:19px;font-weight:600}
 :root[data-theme="light"] .rvb:not(.hot){color:#C2410C}
 .rvrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .rvrow:last-child{border-bottom:0}
@@ -503,10 +524,11 @@ details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margi
 .bnday{margin-top:14px}
 .bnday h4{font-family:var(--display);font-size:17px;font-weight:600;margin:0 0 2px}
 .bnday h4 small{font-family:var(--body);font-size:12px;font-weight:400;color:var(--muted)}
-.bnrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.bnrow{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .bnrow:last-child{border-bottom:0}
 .bnrow .tn{flex:1;min-width:0}
 .bnrow .tn small{display:block;color:var(--muted);font-size:11.5px}
+.bnrow .bdlog{max-width:520px}
 .bnrow .age{flex:none;text-align:right;font-family:var(--display);font-size:20px;font-weight:600}
 .bnrow .age small{display:block;font-family:var(--body);font-size:10.5px;color:var(--muted);font-weight:400}
 .bnrow.off{opacity:.55}
@@ -911,7 +933,7 @@ const LBL = {g:"G", a:"A", p:"PKT", s:"SOG"};
 function cols(){
   const m = st.m, L = LBL[m];
   const base = [
-    {k:"name", t:"Zawodnik", l:true, v:r=>r.name, h:r=>`${avatar(r, 34)}<span class="name">${esc(r.name)}</span>${r.retOn ? `<span class="retb" style="margin-left:6px">🔁 powrót</span>` : ""}<span class="pos">${esc(r.pos)}${r.num?" #"+r.num:""}</span><button class="tog ${OPEN.has(r.id)?"on":""}" data-id="${r.id}">H2H ${OPEN.has(r.id)?"▾":"▸"}</button>${rvBadge(r)}${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive?`<span class="badge">${esc(r.status)}</span>`:""}`},
+    {k:"name", t:"Zawodnik", l:true, v:r=>r.name, h:r=>`${avatar(r, 34)}<span class="name">${esc(r.name)}</span>${r.retOn ? `<span class="retb" style="margin-left:6px">🔁 powrót</span>` : ""}<span class="pos">${esc(r.pos)}${r.num?" #"+r.num:""}</span><button class="tog ${OPEN.has(r.id)?"on":""}" data-id="${r.id}">H2H ${OPEN.has(r.id)?"▾":"▸"}</button>${ppBadge(r)}${fatBadge(r)}${rvBadge(r)}${htBadge(r)}${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive?`<span class="badge">${esc(r.status)}</span>`:""}`},
     {k:"match", t:"Mecz", l:true, v:r=>r.game, h:r=>`<b>${esc(r.team)}</b> <span class="match">${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)}</span>`
       + (r.og ? `<br><span class="gk ${r.og.rel>=1.06?"up":r.og.rel<=0.94?"down":""}" title="Bramkarz rywala (${esc(r.og.how)}); × ${n2(r.og.rel)} do goli względem ich średniego bramkarza">🥅 ${esc(r.og.name)} ${svf(r.og.sv)}${r.og.manual?" ✎":r.og.how.startsWith("faktyczny")?"":" ?"}</span>` : "")},
   ];
@@ -985,7 +1007,7 @@ function playerCard(r, i){
       <div class="pc-id"><a href="#" class="plink pc-name" data-id="${r.id}">${esc(r.name)}</a>
         <div class="pc-meta">${esc(r.pos)}${r.num ? " #" + r.num : ""} · <b>${esc(r.team)}</b> ${r.home ? "vs" : "@"} ${esc(r.opp)} · ${esc(r.time)}</div></div>
       <span class="pc-rank">${i + 1}</span></div>
-    <div class="pc-badges">${r.retOn ? `<span class="retb">🔁 powrót po ${r.ret.missed} m.</span>` : ""}${hotBadge(r)}${rvBadge(r)}${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive ? `<span class="badge">${esc(r.status)}</span>` : ""}</div>
+    <div class="pc-badges">${r.retOn ? `<span class="retb">🔁 powrót po ${r.ret.missed} m.</span>` : ""}${hotBadge(r)}${ppBadge(r)}${fatBadge(r)}${rvBadge(r)}${htBadge(r)}${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive ? `<span class="badge">${esc(r.status)}</span>` : ""}</div>
     <div class="odds">${MK4.map(([k, lab, fn]) => { const p = fn(r);
       return `<button class="ob ${st.m === k ? "on" : ""} ${p >= HI[k] ? "hi" : ""}" data-id="${r.id}" aria-label="${lab}: ${pc(p)}, kurs fair ${fair(p)}">
         <span>${lab}</span><b>${pc(p)}</b><small>${fair(p)}</small></button>`; }).join("")}</div>
@@ -1300,14 +1322,28 @@ function reasons(r, k){
     plus.push(`forma: ${k==="s"?"3+ SOG":TOP_MK[k].name.toLowerCase()} w ${f[hitKey]} z ${f.gp} ost. m.`);
   if(k === "g" && r.luck && r.luck.diff <= -1.5) plus.push(`pech na strzałach (${n2(r.luck.diff,1)} G vs oczek.) – już w %`);
   if(isChasing(r)) plus.push("goni bonus ELC 🎯");
+  if(k !== "s" && r.pp){
+    if(r.pp.st === "up") plus.push(`awans do 1. przewagi (PP1 w 2 ost. m., ${mmss(r.pp.avg)}/m)`);
+    else if(r.pp.st === "pp1") plus.push(`1. przewaga – PP1 w ${r.pp.n1}/${r.pp.n} ost. m. (${mmss(r.pp.avg)}/m)`);
+    const tp = (M.ppt || {})[r.opp];
+    if(tp && tp.pk_rank >= 25 && (r.pp.st === "pp1" || r.pp.st === "up")) plus.push(`słabe osłabienia rywala (PK ${pct1(tp.pk)}, ${tp.pk_rank}. w lidze)`);
+  }
   const hk = (r.streak || {})["hot_" + k] || 0;
   if(hk >= 5) plus.push(`seria: ${k === "s" ? "3+ SOG" : TOP_MK[k].name.toLowerCase()} w ${hk} meczach z rzędu`);
+  const fo = fatOf(r.opp), fm = fatOf(r.team);
+  if(fo && fo.b2b) plus.push(`rywal gra dzień po dniu (B2B)${fm && !fm.b2b ? " – Twoja drużyna wypoczęta" : ""}`);
+  else if(fo && fo.g3in4) plus.push("rywal: 3. mecz w 4 dni");
+  if(fo && ((fo.km || 0) >= 1500 || Math.abs(fo.tz || 0) >= 2)) plus.push(`rywal po podróży (${fo.km ?? "?"} km${fo.tz ? `, ${fo.tz > 0 ? "+" : ""}${fo.tz} h strefy` : ""})`);
   if(r.home) plus.push("u siebie");
   if(k !== "s" && r.og && r.og.rel >= 1.06) plus.push(`słabszy bramkarz rywala: ${r.og.name} (${svf(r.og.sv)}, ×${n2(r.og.rel)})`);
   // ---- uwaga
   if(k !== "s" && r.og && r.og.rel <= 0.94) minus.push(`mocny bramkarz rywala: ${r.og.name} (${svf(r.og.sv)}, ×${n2(r.og.rel)})`);
   if(r.inactive) minus.push(r.status);
+  if(fm && fm.b2b) minus.push(`drużyna gra dzień po dniu (B2B)${fm.km >= 800 ? ` po podróży ${fm.km} km` : ""}`);
+  else if(fm && fm.g3in4) minus.push("drużyna: 3. mecz w 4 dni");
+  if(fm && fm.trip >= 5) minus.push(`${fm.trip}. mecz z rzędu na wyjeździe`);
   if(r.retOn) minus.push(`pierwszy mecz po ${r.ret.missed} m. przerwy – minuty i forma mogą być ograniczone`);
+  if(k !== "s" && r.pp && r.pp.st === "down") minus.push(`wypadł z 1. przewagi (0 z 2 ost. m. w PP1)`);
   if(t && t.diff <= -1.5) minus.push(`obcięte minuty (${n2(t.diff,1)} min) – możliwa utrata roli`);
   if((sk.p||0) >= 13) minus.push(`${sk.p} m. bez punktu (backtest: tacy punktują rzadziej)`);
   if(r.gp < 15) minus.push(`mała próba (${r.gp} m. w danych)`);
@@ -1335,7 +1371,7 @@ function pickCard(r, k, why){
   return `<div class="pick">
     <div class="pick-h">
       <div class="pid">${avatar(r, 44)}<div><a href="#" class="plink name" data-id="${r.id}" title="Pokaż H2H, formę i miesiące">${esc(r.name)} ↗</a><span class="pos"> ${esc(r.pos)}</span>
-        <div class="match"><b>${esc(r.team)}</b> ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)}</div>${r.bday || r.ms || r.rv ? `<div class="pc-badges">${rvBadge(r)}${bdayBadge(r)}${msBadge(r)}</div>` : ""}</div></div>
+        <div class="match"><b>${esc(r.team)}</b> ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)}</div>${r.bday || r.ms || r.rv || r.htown || r.pp ? `<div class="pc-badges">${ppBadge(r)}${rvBadge(r)}${htBadge(r)}${bdayBadge(r)}${msBadge(r)}</div>` : ""}</div></div>
       <div class="pick-p"><div class="mk">${mk.name}</div><b>${pc(p)}</b><div class="match">kurs fair ${fair(p)}</div></div>
     </div>
     ${quickH2H(r, k)}
@@ -1377,6 +1413,8 @@ function openPlayer(id){
     </div>
     <div class="madd"><span class="match">Dodaj do kuponu:</span>${["g","a","p","s"].map(k => slipBtn(r, k, true)).join("")}</div>
     ${["g","a","p","s"].map(k => aiBlock(r, k, true)).join("")}
+    ${fatBlock(r)}
+    ${ppBlock(r)}
     ${occasionBlock(r)}
     ${detail(r)}`;
   $("#modal").hidden = false;
@@ -1706,8 +1744,8 @@ function msBadge(r){
   const x = r.ms[0];
   return `<span class="msb" title="${esc(r.ms.map(m => m.label + (m.need ? ` (brakuje ${m.need})` : "")).join(" · "))}">🏁 ${esc(x.label)}${x.need > 1 ? ` (−${x.need})` : ""}</span>`;
 }
-function bdayLog(r){
-  const L = r.bday.log || [];
+function bdayLog(r){ return bdLogTable(r.bday.log || []); }
+function bdLogTable(L){
   if(!L.length) return `<p class="match">Jeszcze nigdy nie grał w NHL w dniu urodzin.</p>`;
   return `<div class="bdwrap"><table class="bdlog"><thead><tr><th>Data</th><th>Mecz</th><th>G</th><th>A</th><th>SOG</th></tr></thead><tbody>${L.map(x =>
     `<tr class="${x[4] + x[5] > 0 ? "hit" : ""} ${x[4] >= 3 ? "ht" : ""}"><td>${ddmm(x[0])}${x[7] === 3 ? " <small>PO</small>" : ""}</td><td>${esc(x[2])} ${x[1] ? "vs" : "@"} ${esc(x[3])}</td><td>${x[4]}${x[4] >= 3 ? " 🎩" : ""}</td><td>${x[5]}</td><td>${x[6]}</td></tr>`).join("")}</tbody></table></div>`;
@@ -1728,6 +1766,86 @@ function msList(r){
     ? `<div class="msrow"><span>${MS_ICON.gp}</span><div class="tn"><b>${esc(m.label)}</b><small>${r.car && r.car.gp ? `ma ${r.car.gp} meczów w sezonie zasadniczym` : "pierwszy mecz w NHL"}</small></div></div>`
     : `<div class="msrow"><span>${MS_ICON[m.k]}</span><div class="tn"><b>${esc(m.label)}</b><small>ma ${m.have} · brakuje ${m.need} ${m.need === 1 ? "" : `(dziś potrzeba ${m.need}+)`}</small></div>
         <div class="msp"><b>${pc(m.p)}</b><small>fair ${fair(m.p)}</small></div>${m.need === 1 ? slipBtn(r, m.k) : ""}</div>`).join("");
+}
+function fatOf(t){ return (M.fat || {})[t] || null; }
+function fatBadge(r){
+  const m = fatOf(r.team), o = fatOf(r.opp);
+  if(m && m.b2b) return `<span class="ftb" title="${esc(fatText(r.team, m).join(" · "))}">😮‍💨 B2B</span>`;
+  if(m && m.g3in4) return `<span class="ftb" title="${esc(fatText(r.team, m).join(" · "))}">😮‍💨 3 w 4 dni</span>`;
+  if(o && o.b2b) return `<span class="ftb opp" title="${esc(fatText(r.opp, o).join(" · "))}">rywal B2B</span>`;
+  return "";
+}
+function fatItems(f){
+  // [tekst, klasa] – klasa: bad = zmęczenie, good = wypoczynek
+  const L = [];
+  if(f.rest == null) L.push(["pierwszy mecz sezonu", ""]);
+  else if(f.b2b) L.push(["mecz dzień po dniu (B2B)", "bad"]);
+  else L.push([`${f.rest} ${f.rest === 1 ? "dzień" : "dni"} odpoczynku`, f.rest >= 2 ? "good" : ""]);
+  if(f.g4in6) L.push(["4. mecz w 6 dni", "bad"]);
+  else if(f.g3in4) L.push(["3. mecz w 4 dni", "bad"]);
+  if(f.km != null && f.km > 0) L.push([`podróż od ost. meczu: ${f.km} km${f.tz ? `, ${f.tz > 0 ? "+" : ""}${f.tz} h strefy` : ""}`, f.km >= 1500 || Math.abs(f.tz || 0) >= 2 ? "bad" : ""]);
+  else if(f.km === 0) L.push(["bez podróży (ta sama hala)", "good"]);
+  if(f.trip) L.push([`${f.trip}. mecz z rzędu na wyjeździe`, f.trip >= 5 ? "bad" : ""]);
+  if(f.after_trip >= 3) L.push([`pierwszy mecz u siebie po ${f.after_trip} meczach wyjazdowych`, ""]);
+  if(f.early) L.push([`wczesny start: ${f.local} czasu lokalnego`, ""]);
+  return L;
+}
+function fatText(t, f){ return fatItems(f).map(x => x[0]); }
+function fatList(t, f){
+  if(!f) return `<p class="match">brak danych</p>`;
+  return `<ul>${fatItems(f).map(x => `<li class="${x[1]}">${esc(x[0])}</li>`).join("")}</ul>`;
+}
+function fatScore(f){ return !f ? 0 : (f.b2b ? 2 : 0) + (f.g3in4 ? 1 : 0) + ((f.km || 0) >= 1500 ? 1 : 0) + (Math.abs(f.tz || 0) >= 2 ? 1 : 0) + (f.trip >= 5 ? 1 : 0); }
+function fatBlock(r){
+  const m = fatOf(r.team), o = fatOf(r.opp);
+  if(!m && !o) return "";
+  return `<div class="occ"><h4>😮‍💨 Zmęczenie i terminarz</h4><div class="fgrid">
+    <div><h5>${esc(r.team)}${m && m.local ? ` <span class="match">· start ${esc(m.local)} lokalnie</span>` : ""}</h5>${fatList(r.team, m)}</div>
+    <div><h5>${esc(r.opp)}</h5>${fatList(r.opp, o)}</div></div></div>`;
+}
+function mmss(sec){ sec = Math.round(sec || 0); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
+function pct1(x){ return (x * 100).toFixed(1).replace(".", ",") + "%"; }
+const PP_LAB = {pp1: "⚡ PP1", up: "⬆ awans do PP1", down: "⬇ wypadł z PP1", pp2: "PP2"};
+function ppBadge(r){
+  if(!r.pp || !PP_LAB[r.pp.st]) return "";
+  const cls = r.pp.st === "up" ? "up" : r.pp.st === "down" ? "down" : "";
+  return `<span class="ppb ${cls}" title="Przewagi: PP1 w ${r.pp.n1} z ${r.pp.n} ost. meczów, średnio ${mmss(r.pp.avg)} w przewadze na mecz${r.pp.avg_prev != null ? ` (wcześniej ${mmss(r.pp.avg_prev)})` : ""}">${PP_LAB[r.pp.st]}</span>`;
+}
+function ppBlock(r){
+  const q = r.pps, P = r.pp, tp = (M.ppt || {})[r.opp], mine = (M.ppt || {})[r.team];
+  if(!q && !P) return "";
+  const pplByDate = Object.fromEntries((r.ppl || []).map(x => [x[0], x]));
+  const st = P ? ({pp1: "1. przewaga (PP1)", up: "awans do 1. przewagi", down: "wypadł z 1. przewagi", pp2: "2. przewaga (PP2)", none: "praktycznie bez przewag"})[P.st] : "brak danych o minutach";
+  const max = P ? Math.max(60, ...P.log.map(x => x[1])) : 60;
+  const bars = P ? [...P.log].reverse().map(x => {
+    const pts = (pplByDate[x[0]] || [])[2] || 0;
+    return `<i class="${x[3] ? "on" : ""}" style="height:${Math.max(3, Math.round(x[1] / max * 100))}%" title="${ddmm(x[0])}: ${mmss(x[1])} w przewadze (${Math.round(x[2]*100)}% czasu przewag drużyny)${x[3] ? " – PP1" : ""}${pts ? ` · ${pts} pkt w PP` : ""}"></i>`;
+  }).join("") : "";
+  return `<div class="occ"><h4>⚡ Przewagi – ${esc(st)} ${ppBadge(r)}</h4>
+    ${P ? `<div class="match">Czas w przewadze w ostatnich meczach (od najstarszego; niebieskie = PP1, ≥ 60% czasu przewag drużyny):</div>
+      <div class="ppbars">${bars}</div>
+      <div class="match">Ost. ${P.n} m.: średnio <b>${mmss(P.avg)}</b> w przewadze${P.avg_prev != null ? `, wcześniej ${mmss(P.avg_prev)}` : ""} · PP1 w ${P.n1}/${P.n}.</div>` : ""}
+    ${q ? `<div class="ppstats">
+      <div><small>gole w PP (sezon)</small><b>${q.ppg}</b></div>
+      <div><small>punkty w PP (sezon)</small><b>${q.ppp}</b></div>
+      <div><small>udział PP w punktach</small><b>${q.p ? Math.round(q.ppp / q.p * 100) + "%" : "–"}</b></div>
+      <div><small>pkt w PP – ost. ${q.gp10} m.</small><b>${q.ppp10}</b></div>
+      <div><small>mecze z pkt w PP</small><b>${q.hpp10}/${q.gp10}</b></div></div>` : ""}
+    ${tp ? `<div class="match" style="margin-top:8px">Osłabienia rywala (${esc(r.opp)}): <b>PK ${pct1(tp.pk)}</b> – ${tp.pk_rank}. w lidze${tp.pk_rank >= 25 ? " (słabe)" : tp.pk_rank <= 8 ? " (mocne)" : ""}.
+      ${mine ? `Przewagi ${esc(r.team)}: PP ${pct1(mine.pp)} – ${mine.pp_rank}. w lidze.` : ""}</div>` : ""}</div>`;
+}
+function htBadge(r){
+  const h = r.htown;
+  if(!h) return "";
+  return `<span class="htb" title="Urodzony w ${esc(h.city)} (${esc(h.region)}), ${h.km} km od hali w ${esc(h.arena)}">🏡 ${h.level === "home" ? "rodzinne miasto" : "blisko domu"} · ${h.km} km</span>`;
+}
+function htInfo(r){
+  const h = r.htown, x = h.hist, c = r.car || {};
+  const rate = (a, n) => n ? n2(a / n, 2) : "–";
+  if(!x) return `<small>Urodzony w ${esc(h.city)} (${esc(h.region)}) – ${h.km} km od hali.</small>`;
+  return `<small>Urodzony w <b>${esc(h.city)}</b> (${esc(h.region)}) – ${h.km} km od hali w ${esc(h.arena)}.</small>
+    <small>${x.gp ? `W tej hali jako gość: <b>${x.gp} m. · ${x.g} G · ${x.a} A</b> · gol w ${x.hg}/${x.gp} · punkt w ${x.hp}/${x.gp}${x.ht ? ` · ${x.ht}× hat-trick 🎩` : ""}
+      · na mecz ${rate(x.p, x.gp)} pkt${c.gp ? ` (kariera ${rate(c.p, c.gp)})` : ""}` : "Pierwszy mecz w NHL w tej hali jako gość."}</small>`;
 }
 function rvBadge(r){
   const v = r.rv;
@@ -1752,6 +1870,8 @@ function rvInfo(r){
 function occasionBlock(r){
   let h = "";
   if(r.rv) h += `<div class="occ"><h4>⚔️ Mecz przeciw byłej drużynie ${rvBadge(r)}</h4>${rvInfo(r)}</div>`;
+  if(r.htown) h += `<div class="occ"><h4>🏡 Mecz w rodzinnych stronach ${htBadge(r)}</h4>${htInfo(r)}
+    ${r.htown.hist && r.htown.hist.gp ? `<details class="bdmore"${r.htown.hist.gp <= 6 ? " open" : ""}><summary>Wszystkie mecze w tej hali (${r.htown.hist.gp})</summary>${bdLogTable(r.htown.hist.log)}</details>` : ""}</div>`;
   if(r.bday) h += `<div class="occ"><h4>🎂 Dziś urodziny${r.bday.age != null ? ` – kończy ${r.bday.age} ${lata(r.bday.age)}` : ""}</h4>${bdaySummary(r)}
     ${r.bday.gp ? `<details class="bdmore"${r.bday.gp <= 6 ? " open" : ""}><summary>Wszystkie mecze w dniu urodzin (${r.bday.gp})</summary>${bdayLog(r)}</details>` : ""}</div>`;
   if(r.ms && r.ms.length) h += `<div class="occ"><h4>🏁 Jubileusz w zasięgu</h4>${msList(r)}</div>`;
@@ -1792,9 +1912,11 @@ function renderBnext(up, WD){
     const link = R.some(r => r.id === e.id) ? `<a href="#" class="plink" data-id="${e.id}"><b>${esc(e.name)}</b></a>` : `<b>${esc(e.name)}</b>`;
     const b = e.bd;
     const hist = b ? (b.gp ? `w urodziny dotąd: ${b.gp} m. · ${b.g} G · ${b.a} A · punkt w ${b.hp}/${b.gp}${b.ht ? ` · ${b.ht}× hat-trick 🎩` : ""}` : "jeszcze nie grał w NHL w urodziny") : "";
+    const games = b && b.gp && Array.isArray(b.log) && b.log.length
+      ? `<details class="bdmore"><summary>Mecze w urodziny (${b.log.length})</summary>${bdLogTable(b.log)}</details>` : "";
     return `<div class="bnrow ${e.opp ? "" : "off"}">${avatar(e, 34)}<div class="tn">${link} <span class="pos">${esc(e.pos)}</span>
       ${e.opp ? `<span class="plays">▶ ${esc(e.team)} ${e.home ? "vs" : "@"} ${esc(e.opp)}</span>` : `<span class="plays no">${esc(e.team)} nie gra tego dnia</span>`}
-      <small>${e.opp ? `u nas: ${esc(plWhen(e.utc))}` : ""}${e.opp && hist ? " · " : ""}${esc(hist)}</small></div>
+      <small>${e.opp ? `u nas: ${esc(plWhen(e.utc))}` : ""}${e.opp && hist ? " · " : ""}${esc(hist)}</small>${games}</div>
       <div class="age">${e.age}<small>${lata(e.age)}</small></div></div>`;
   };
   return `<h3 class="sec">📅 Urodziny w najbliższych 7 dniach <span class="match">– wszystkie drużyny NHL; ${nPlay} z ${B.length} zawodników gra w dniu urodzin.
@@ -1804,6 +1926,19 @@ function renderBnext(up, WD){
       return `<div class="bnday"><h4>${usDay(d)} <small>· ${L.filter(e => e.opp).length} gra w urodziny</small></h4>${L.map(row).join("")}</div>`;
     }).join("")}</div>
     <p class="match">To składy na dziś – do dnia meczu ktoś może wypaść (kontuzja, zmiana składu). Sprawdź w raporcie z tego dnia.</p>`;
+}
+
+function renderHometown(pool){
+  const L = pool.filter(r => r.htown && (!r.inactive || r.retOn)).sort((a, b) => (a.htown.km ?? 999) - (b.htown.km ?? 999) || b.m.p.p1 - a.m.p.p1);
+  const head = `<h3 class="sec">🏡 Mecz w rodzinnych stronach <span class="match">– zawodnik gra jako gość w hali do ${M.htkm || 250} km od miejsca urodzenia (rodzina i znajomi na trybunach); historia z całej kariery w tej hali</span></h3>`;
+  if(!L.length) return head + `<p class="match">Dziś nikt nie gra w rodzinnych stronach.</p>`;
+  return head + `<div class="tbox">${L.map(r => `<div class="rvrow">${avatar(r, 40)}
+      <div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="pos">${esc(r.pos)}</span> ${htBadge(r)}
+        <small>${esc(r.team)} @ ${esc(r.opp)} · u nas: ${esc(plWhen(gameUtc(r)) || r.time)}</small>${htInfo(r)}
+        ${r.htown.hist && r.htown.hist.gp ? `<details class="bdmore"><summary>Mecze w tej hali (${r.htown.hist.gp})</summary>${bdLogTable(r.htown.hist.log)}</details>` : ""}</div>
+      <div class="rvp"><div><small>Gol</small><b>${pc(r.m.g.p1)}</b></div><div><small>Punkt</small><b>${pc(r.m.p.p1)}</b></div>${slipBtn(r, "g", true)}${slipBtn(r, "p", true)}</div>
+    </div>`).join("")}</div>
+    <p class="match">Miejsce urodzenia z danych NHL, odległość liczona do hali (także przez granicę, np. St. Catharines – Buffalo). Procenty to zwykła prognoza modelu; czy „dom” coś daje, sprawdza backtest – sekcja <i>RODZINNE STRONY</i>.</p>`;
 }
 
 function renderRevenge(pool){
@@ -1847,7 +1982,7 @@ function renderOkazje(){
         <small>${esc(r.team)} ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)} · ${m.k === "gp" ? (r.car && r.car.gp ? `ma ${r.car.gp} meczów` : "pierwszy mecz w NHL") : `ma ${m.have}, brakuje ${m.need}${m.need > 1 ? ` – dziś potrzeba ${m.need}+` : ""}`}</small></div>
         ${m.k === "gp" ? "" : `<div class="msp"><b>${pc(m.p)}</b><small>fair ${fair(m.p)}</small></div>${m.need === 1 ? slipBtn(r, m.k) : ""}`}</div>`;
   $("#okazje").innerHTML = `
-    <div class="note"><b>Ciekawostka, nie przewaga.</b> Urodziny, rewanże i jubileusze nie zmieniają procentów modelu – szanse obok to zwykła prognoza na dziś
+    <div class="note"><b>Ciekawostka, nie przewaga.</b> Urodziny, rewanże, rodzinne strony i jubileusze nie zmieniają procentów modelu – szanse obok to zwykła prognoza na dziś
       (dla jubileuszu: szansa, że zdobędzie tyle, ile brakuje). Bukmacherzy i kibice lubią te historie, więc kurs na „urodzinowego gola” bywa raczej niższy niż wyższy.
       Czy w urodziny zawodnicy trafiają częściej, niż przewiduje model, sprawdza backtest (sekcja <i>URODZINY</i> w wynikach).</div>
 
@@ -1858,6 +1993,8 @@ function renderOkazje(){
     ${renderBnext(up, WD)}
 
     ${renderRevenge(pool)}
+
+    ${renderHometown(pool)}
 
     <h3 class="sec">🏁 Jubileusze w zasięgu <span class="match">– dorobek w sezonie zasadniczym NHL (tak liczy liga); setny, dwusetny… mecz albo brakuje ≤ 2 goli, 1 asysty lub ≤ 2 punktów do okrągłej liczby (1., 100., 200.…)</span></h3>
     ${ms.length ? `<div class="tbox">${ms.slice(0, 15).map(msRow).join("")}</div>${ms.length > 15 ? `<details class="bdmore"><summary>Pokaż pozostałe (${ms.length - 15})</summary><div class="tbox">${ms.slice(15).map(msRow).join("")}</div></details>` : ""}`
@@ -1961,6 +2098,40 @@ function renderTop(){
             <div class="match">w tym gol w ${sk.hot_g ? `ostatnich ${sk.hot_g}` : "0"} z rzędu · ost. 10 m.: ${f.g ?? 0} G, ${f.a ?? 0} A</div></div>`;
         }).join("")}</div>
         <p class="match">Model już uwzględnia formę (ostatnie 10 meczów ważą więcej), więc procent obok serii jest „uczciwy”. Czy sama seria daje coś ponad to, pokaże backtest (tabela „seria Z punktem”).</p>`;
+    })()}
+
+    ${(() => {
+      if(!M.fat) return "";
+      const G = M.games.filter(g => !st.game || String(g.id) === st.game).map(g => {
+        const [a, h] = g.label.split(" @ ");
+        const fa = fatOf(a), fh = fatOf(h);
+        return {g, a, h, fa, fh, sa: fatScore(fa), sh: fatScore(fh)};
+      }).filter(x => x.sa || x.sh).sort((x, y) => Math.abs(y.sa - y.sh) - Math.abs(x.sa - x.sh));
+      if(!G.length) return "";
+      return `<h3 class="sec">😮‍💨 Zmęczenie i terminarz <span class="match">– mecze, w których przynajmniej jedna drużyna gra dzień po dniu, 3. mecz w 4 dni, po długiej podróży albo pod koniec długiego wyjazdu</span></h3>
+        <div class="tbox">${G.map(x => {
+          const adv = x.sa === x.sh ? "" : `<span class="mtag win">przewaga wypoczynku: ${esc(x.sa < x.sh ? x.a : x.h)}</span>`;
+          return `<div class="fgame"><div class="fh"><b>${esc(x.g.label)} <span class="match">· ${esc(x.g.time)}</span></b>${adv}</div>
+            <div class="fgrid"><div><h5>${esc(x.a)} (gość)</h5>${fatList(x.a, x.fa)}</div><div><h5>${esc(x.h)} (gospodarz)</h5>${fatList(x.h, x.fh)}</div></div></div>`;
+        }).join("")}</div>
+        <p class="match">Drużyna w drugim meczu dzień po dniu zwykle traci więcej goli, a często broni jej bramkarz rezerwowy – sprawdź obsadę w pasku „Bramkarze”.
+          Procenty modelu tego nie uwzględniają; ile to naprawdę zmienia, sprawdza backtest – sekcja <i>ZMĘCZENIE</i>.</p>`;
+    })()}
+
+    ${(() => {
+      const chg = active.filter(r => r.pp && (r.pp.st === "up" || r.pp.st === "down"))
+        .sort((a, b) => (a.pp.st === "up" ? 0 : 1) - (b.pp.st === "up" ? 0 : 1) || b.m.p.p1 - a.m.p.p1);
+      const weak = active.filter(r => r.pp && r.pp.st === "pp1" && ((M.ppt || {})[r.opp] || {}).pk_rank >= 25)
+        .sort((a, b) => b.m.p.p1 - a.m.p.p1).slice(0, 10);
+      if(!chg.length && !weak.length) return "";
+      const row = (r, extra) => `<div class="rvrow">${avatar(r, 36)}<div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="pos">${esc(r.pos)}</span> ${ppBadge(r)}
+          <small>${esc(r.team)} ${r.home ? "vs" : "@"} ${esc(r.opp)} · ${esc(r.time)} · ost. ${r.pp.n} m.: ${mmss(r.pp.avg)} w przewadze${r.pp.avg_prev != null ? ` (wcześniej ${mmss(r.pp.avg_prev)})` : ""} · PP1 w ${r.pp.n1}/${r.pp.n}${extra || ""}</small></div>
+        <div class="rvp"><div><small>Punkt</small><b>${pc(r.m.p.p1)}</b></div>${slipBtn(r, "p", true)}</div></div>`;
+      return `<h3 class="sec">⚡ Przewagi – zmiany ról <span class="match">– z minut w przewadze w ostatnich meczach (PP1 = ≥ 60% czasu przewag drużyny); rynek reaguje na to z opóźnieniem</span></h3>
+        ${chg.length ? `<div class="tbox">${chg.map(r => row(r)).join("")}</div>` : `<p class="match">Brak wyraźnych awansów i spadków w 1. przewadze.</p>`}
+        ${weak.length ? `<h3 class="sec">⚡ PP1 przeciw słabym osłabieniom <span class="match">– rywal w ostatniej ósemce ligi w PK</span></h3>
+          <div class="tbox">${weak.map(r => { const t = M.ppt[r.opp]; return row(r, ` · PK ${esc(r.opp)} ${pct1(t.pk)} (${t.pk_rank}.)`); }).join("")}</div>` : ""}
+        <p class="match">Awans do PP1 widać po 2 meczach – to wcześnie, ale właśnie wtedy kurs bywa jeszcze „stary”. Procent modelu nie uwzględnia jeszcze zmiany roli (liczy z ostatnich 10 meczów), więc przy awansie realna szansa może być nieco wyższa, przy spadku – niższa.</p>`;
     })()}
 
     <h3 class="sec">📈 Najwyższe szanse wg rynku</h3>

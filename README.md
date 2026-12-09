@@ -147,9 +147,37 @@ Zakładka **🎂 Okazje** pokazuje dwie rzeczy.
 
 Na górze listy są pierwsze mecze w pierwszym roku po transferze, oznaczone 🔥.
 
-Odznaki ⚔️, 🎂 i 🏁 pojawiają się też na kartach zawodników, w Typach dnia i w oknie zawodnika.
+**Mecz w rodzinnych stronach 🏡.** Zawodnik gra jako gość w hali do 250 km od miejsca urodzenia, więc na trybunach są rodzina i znajomi. Do 60 km to „rodzinne miasto”, dalej „blisko domu”. Liczymy też przez granicę, np. St. Catharines – Buffalo czy Windsor – Detroit. Przy zawodniku widać pełną historię jego meczów w tej hali z całej kariery: gole, asysty, mecze z punktem, średnią na mecz w porównaniu z karierą i listę meczów.
 
-Urodziny, rewanże i jubileusze **nie zmieniają procentów modelu**. Czy w takich meczach zawodnicy trafiają częściej, niż przewiduje model, sprawdza backtest w sekcjach *URODZINY* i *REWANŻ* w wynikach. Dopóki backtest tego nie pokaże, traktuj to jako ciekawostkę. Rynek lubi takie historie, więc kurs bywa przez nie raczej niższy.
+Miejsce urodzenia bierzemy ze składów NHL. Współrzędne miejscowości są w pliku `places_na.json`, zbudowanym z GeoNames (CC BY 4.0) przez `tools/build_places.py`. Hale są w pliku `arenas.py`.
+
+Odznaki ⚔️, 🏡, 🎂 i 🏁 pojawiają się też na kartach zawodników, w Typach dnia i w oknie zawodnika.
+
+Urodziny, rewanże i jubileusze **nie zmieniają procentów modelu**. Czy w takich meczach zawodnicy trafiają częściej, niż przewiduje model, sprawdza backtest w sekcjach *URODZINY*, *REWANŻ* i *RODZINNE STRONY* w wynikach. Dopóki backtest tego nie pokaże, traktuj to jako ciekawostkę. Rynek lubi takie historie, więc kurs bywa przez nie raczej niższy.
+
+## Przewagi (power play) ⚡
+
+To nie ciekawostka, tylko realny czynnik: rola w przewadze mocno zmienia szanse na punkt. Minuty w przewadze z ostatnich meczów bierzemy z oficjalnego API statystyk NHL (raport „powerplay”). Zawodnik jest w **PP1**, gdy w danym meczu ma co najmniej 60% czasu przewag swojej drużyny.
+
+- Odznaki: **⚡ PP1**, **⬆ awans do PP1** (PP1 w 2 ostatnich meczach, wcześniej nie) i **⬇ wypadł z PP1**.
+- W Typach dnia jest sekcja **⚡ Przewagi – zmiany ról** oraz lista **PP1 przeciw słabym osłabieniom**, czyli rywali z ostatniej ósemki ligi w skuteczności gry w osłabieniu (PK).
+- W oknie zawodnika jest wykres minut w przewadze z ostatnich meczów, jego dorobek w przewagach (gole i punkty w sezonie, udział w punktach, ostatnie 10 meczów), skuteczność osłabień rywala i przewag jego drużyny.
+- Awans do PP1 i słabe osłabienia rywala liczą się jako argument „za” w Typach dnia, a wypadnięcie z PP1 jako „uważaj”.
+
+Procent modelu jeszcze nie uwzględnia zmiany roli. Przy awansie realna szansa może być wyższa, a przy spadku niższa. Jeśli API statystyk się zmieni albo nie odpowie, sekcja po prostu się nie pokaże, a raport działa dalej.
+
+## Zmęczenie i terminarz 😮‍💨
+
+Z terminarza każdej drużyny (API NHL) liczymy przed meczem:
+- dni odpoczynku i mecz dzień po dniu (**B2B**),
+- 3 mecze w 4 dni oraz 4 w 6,
+- podróż od poprzedniego meczu w km i zmianę stref czasowych,
+- który to mecz z rzędu na wyjeździe albo pierwszy mecz u siebie po długim wyjeździe,
+- godzinę startu czasu lokalnego (wczesne mecze).
+
+W Typach dnia jest sekcja **„Zmęczenie i terminarz”** z obiema drużynami obok siebie i z tym, kto ma przewagę wypoczynku. Na kartach są odznaki **😮‍💨 B2B**, **😮‍💨 3 w 4 dni** i **rywal B2B**. W oknie zawodnika jest pełny opis dla obu drużyn. Zmęczenie rywala liczy się jako argument „za”, a własne jako „uważaj”.
+
+Procenty modelu tego nie uwzględniają. Ile to zmienia, sprawdza backtest w sekcji *ZMĘCZENIE*: drużyna B2B, 3 w 4 dni, rywal B2B i kombinacje. Jeśli efekt wyjdzie wyraźny, można go dodać do modelu jako poprawkę.
 
 ## Kupon (maks. 5 typów) i rozliczanie
 

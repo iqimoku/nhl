@@ -36,6 +36,9 @@ from pathlib import Path
 import calib
 import goalies as goalie_mod
 import special
+import places
+import pp as pp_mod
+import fatigue
 
 try:
     import requests
@@ -334,6 +337,7 @@ def get_roster(http: Http, team: str, season: int | None):
                 "posg": posg,
                 "team": team,
                 "birth": p.get("birthDate", ""),
+                "bplace": [nm(p.get("birthCity")), nm(p.get("birthStateProvince")), str(p.get("birthCountry") or "")[:3]],
                 "img": p["headshot"] if str(p.get("headshot", "")).startswith(IMG_PREFIX) else "",
             })
     return out
@@ -358,6 +362,7 @@ def get_player_games(http: Http, pid: int, seasons: list[int], live_season: int)
                 "g": goals, "a": assists, "p": goals + assists,
                 "s": int(g.get("shots") or 0),
                 "toi": toi,
+                "ppg": int(g.get("powerPlayGoals") or 0), "ppp": int(g.get("powerPlayPoints") or 0),
             })
     games.sort(key=lambda x: x["date"])
     return games
@@ -616,7 +621,35 @@ def build_row(pl, game, games, as_of, team_dates, factors, season, gk=None):
                 "how": (gk or {}).get(opp, {}).get("how", "")} if g_opp else None),
         "m": m, "season": season,
         "rv": revenge(all_hist, team, opp, is_home, as_of),
+        "htown": hometown_of(pl, team, home_team),
+        "pps": pp_stats(cur, hist),
+        # przewagi w ostatnich meczach: [data, gole PP, punkty PP]
+        "ppl": [[g["date"], g.get("ppg", 0), g.get("ppp", 0)] for g in reversed(hist[-10:])],
     }
+
+
+def hometown_of(pl, team, arena_team):
+    """Mecz w rodzinnych stronach – tylko gdy zawodnik jest GOŚCIEM w hali blisko miejsca urodzenia
+    (dla gracza z rodzinnego klubu każdy mecz u siebie to „dom”, więc nie oznaczamy)."""
+    if team == arena_team or not pl.get("bplace"):
+        return None
+    city, reg, country = pl["bplace"]
+    try:
+        h = places.hometown({"birthCity": city, "birthStateProvince": reg, "birthCountry": country}, arena_team)
+    except Exception:
+        return None
+    if h and h["level"] == "region":
+        return None          # sam stan/prowincja bez znanej odległości to za mało (np. cała Alberta)
+    return h
+
+
+def pp_stats(cur, hist):
+    """Dorobek w przewagach: bieżący sezon + ostatnie 10 meczów."""
+    l10 = hist[-10:]
+    return {"gp": len(cur), "ppg": sum(g.get("ppg", 0) for g in cur), "ppp": sum(g.get("ppp", 0) for g in cur),
+            "p": sum(g["p"] for g in cur),
+            "ppp10": sum(g.get("ppp", 0) for g in l10), "gp10": len(l10),
+            "hpp10": sum(1 for g in l10 if g.get("ppp", 0) > 0)}
 
 
 REVENGE_FRESH_DAYS = 365     # „pierwszy rok po transferze”
@@ -711,7 +744,18 @@ def analyse_day(http: Http, day: dt.date, workers: int, historical_rosters=False
                 if not quiet:
                     print(f"  ! H2H drużyn {g['id']}: {e}", file=sys.stderr)
 
+    global LAST_FAT
+    try:
+        LAST_FAT = fatigue.for_games(http, games, day, season, season >= live)
+    except Exception as e:
+        LAST_FAT = {}
+        if not quiet:
+            print(f"  ! zmęczenie/terminarz: {e}", file=sys.stderr)
+
     rows = [build_row(p, g, logs.get(p["id"], []), day, team_dates, factors, season, gk) for p, g in players]
+    for r in rows:
+        r["fat"] = fatigue.code(LAST_FAT.get(r["team"]))        # do backtestu: zmęczenie drużyny zawodnika
+        r["fat_o"] = fatigue.code(LAST_FAT.get(r["opp"]))      # … i rywala
     return rows, games, logs
 
 
@@ -781,6 +825,8 @@ def write_csv(rows, path: Path):
 
 
 LAST_BNEXT = None   # nadchodzące urodziny (special.upcoming) – do strony
+LAST_FAT = {}       # zmęczenie i terminarz drużyn dnia (fatigue.for_games) – do strony
+LAST_PPT = None     # skuteczność przewag / osłabień drużyn (pp.enrich) – do strony
 
 
 def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, csv_url: str | None = None,
@@ -800,6 +846,8 @@ def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, c
         "calp": {k: v for k, v in (CALIB or {}).items() if k != "_info"} or None,
         "rchg": LAST_RCHG,
         "bnext": LAST_BNEXT,
+        "ppt": LAST_PPT,
+        "fat": LAST_FAT or None,
         "goalies": {t: v for t, v in LAST_GOALIES.items() if v},
         "th2h": {str(k): v for k, v in LAST_TEAM_H2H.items()},
         "th2h_from": season_label(season_minus(season, TEAM_H2H_SEASONS - 1)),
@@ -924,7 +972,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     import numpy as np
     global CALIB
     saved, CALIB = CALIB, None
-    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "bd", "rv")}
+    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "bd", "rv", "hto", "fat", "fat_o")}
     names = []
     day = start
     try:
@@ -949,6 +997,10 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
                 cols["bd"].append(1.0 if special.is_birthday(r.get("birth", ""), day) else 0.0)
                 rv = r.get("rv")
                 cols["rv"].append(0.0 if not rv else 3.0 if rv["first"] else 2.0 if rv["fresh"] else 1.0)
+                ht = r.get("htown")
+                cols["hto"].append(0.0 if not ht else 2.0 if ht["level"] == "home" else 1.0)
+                cols["fat"].append(r.get("fat", 0.0))
+                cols["fat_o"].append(r.get("fat_o", 0.0))
                 names.append((r["name"], r["team"], r["opp"]))
             print(f"  {day}: {len(games)} meczów, {n_day} zawodników ocenionych", flush=True)
             day += dt.timedelta(days=1)
@@ -992,6 +1044,8 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
                             P["Gol 1+"][1], P["Punkt 1+"][1], D["hg"], D["hp"])))
     report_birthday(D, P)
     report_revenge(D, P)
+    report_hometown(D, P)
+    report_fatigue(D, P)
 
     path = out_dir / f"backtest_{start}_{end}.csv"
     with path.open("w", newline="", encoding="utf-8-sig") as f:
@@ -1055,6 +1109,25 @@ def report_revenge(D, P):
     _flag_table(P, [("pierwszy raz vs była drużyna", rv == 3), ("kolejny, < 1 roku po odejściu", rv == 2),
                     ("kolejny, > 1 roku po odejściu", rv == 1), ("wszystkie rewanże", rv > 0),
                     ("pozostałe mecze", rv == 0)])
+
+
+def report_fatigue(D, P):
+    """Zmęczenie: czy zawodnik drużyny grającej dzień po dniu (albo przeciw takiej) trafia inaczej, niż przewidział model?"""
+    f, o = D["fat"], D["fat_o"]
+    print("\n=== ZMĘCZENIE – MECZ DZIEŃ PO DNIU (B2B) I 3 MECZE W 4 DNI ===")
+    print("Wskaźnik = faktycznie / prognoza modelu. < 1 = zmęczenie obniża wynik bardziej, niż model zakłada; > 1 = odwrotnie.")
+    _flag_table(P, [("jego drużyna B2B", f == 2), ("jego drużyna 3 w 4 dni", f == 1), ("jego drużyna wypoczęta", f == 0),
+                    ("rywal B2B", o == 2), ("rywal B2B, jego drużyna nie", (o == 2) & (f == 0)),
+                    ("jego B2B, rywal wypoczęty", (f == 2) & (o == 0))])
+
+
+def report_hometown(D, P):
+    """Mecz w rodzinnych stronach (zawodnik jako gość): czy trafia częściej, niż przewidział model?"""
+    h = D["hto"]
+    print("\n=== RODZINNE STRONY – MECZE W HALI BLISKO MIEJSCA URODZENIA (jako gość) ===")
+    print("Wskaźnik = faktycznie / prognoza modelu. Jeśli 1,00 mieści się w przedziale ±, „dom” nic nie dodaje.")
+    _flag_table(P, [(f"rodzinne miasto (≤ {places.HOME_KM} km)", h == 2), (f"blisko domu (≤ {places.NEAR_KM} km)", h == 1),
+                    ("wszystkie mecze „w domu”", h > 0), ("pozostałe mecze", h == 0)])
 
 
 def report_birthday(D, P):
@@ -1179,7 +1252,11 @@ def main(argv=None):
             write_status(site, day, 0, nxt)
         return
     print(f"Meczów: {len(games)}, zawodników: {len(rows)}")
-    global LAST_BNEXT
+    global LAST_BNEXT, LAST_PPT
+    try:
+        LAST_PPT = pp_mod.enrich(http, rows, day, season_of(day))
+    except Exception as e:
+        print(f"  ! Przewagi pominięte: {e}", file=sys.stderr)
     try:
         special.enrich(http, rows, day, season_of(dt.date.today()), a.workers)
         LAST_BNEXT = special.upcoming(http, day, get_schedule, get_roster, season_of(dt.date.today()), a.workers)

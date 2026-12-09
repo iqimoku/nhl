@@ -51,7 +51,9 @@ Zasady:
   („należy mu się” nie działa); 13+ meczów bez punktu = zawodnik punktuje RZADZIEJ niż model zakłada (utrata roli);
   „pech na strzałach” jest już uwzględniony w modelu; H2H z kilku meczów to głównie szum; gorąca ręka daje najwyżej
   niewielki efekt.
-- Urodziny, mecz przeciw byłej drużynie („rewanż”) i jubileusze to ciekawostka: nie zmieniają szansy (rynek raczej obniża przez nie kurs); możesz o nich wspomnieć jednym zdaniem.
+- Zmęczenie: mecz dzień po dniu (b2b), 3 mecze w 4 dni (g3in4), długa podróż (km, tz) – u rywala to plus, u własnej drużyny minus; przy B2B rywala sprawdź, czy nie gra rezerwowy bramkarz.
+- Rola w przewagach (PP1, awans/spadek, minuty w przewadze) i słabe osłabienia rywala to realny czynnik – bierz je pod uwagę.
+- Urodziny, mecz przeciw byłej drużynie („rewanż”), mecz w rodzinnych stronach i jubileusze to ciekawostka: nie zmieniają szansy (rynek raczej obniża przez nie kurs); możesz o nich wspomnieć jednym zdaniem.
 - Zwracaj uwagę na: spadek minut (TOI) = ryzyko roli; bramkarz rywala „przewidywany” = trzeba potwierdzić;
   powrót po przerwie = możliwy limit minut; mała próba danych.
 - Werdykt: „GRAJ od kursu X” (X = kurs_min, z przecinkiem) albo „PAS” (gdy ryzyka przeważają mimo wysokiej szansy).
@@ -140,6 +142,16 @@ def facts(r, k, p, meta):
         "przeciw_bylej_druzynie": ({"meczow_w_tej_druzynie": r["rv"]["gp_for"], "dni_od_odejscia": r["rv"]["days"],
                                     "pierwszy_raz": r["rv"]["first"], "pierwszy_powrot_do_hali": r["rv"]["arena"],
                                     "po_odejsciu": r["rv"]["after"]} if r.get("rv") else None),
+        "przewagi": ({"status": {"pp1": "PP1", "pp2": "PP2", "up": "awans do PP1", "down": "spadek z PP1", "none": "bez przewag"}.get(r["pp"]["st"]),
+                      "pp1_w_ost_meczach": f'{r["pp"]["n1"]}/{r["pp"]["n"]}', "sek_w_przewadze_ost": r["pp"]["avg"],
+                      "sek_wczesniej": r["pp"]["avg_prev"]} if r.get("pp") else None),
+        "punkty_w_przewadze_sezon": (r.get("pps") or {}).get("ppp"),
+        "oslabienia_rywala": (meta.get("ppt") or {}).get(r["opp"]),
+        "rodzinne_strony": ({"miasto": r["htown"]["city"], "km": r["htown"]["km"],
+                             "w_tej_hali_jako_gosc": {k: (r["htown"].get("hist") or {}).get(k) for k in ("gp", "g", "a", "hp")}}
+                            if r.get("htown") else None),
+        "zmeczenie_druzyny": (meta.get("fat") or {}).get(r["team"]),
+        "zmeczenie_rywala": (meta.get("fat") or {}).get(r["opp"]),
         "jubileusz_w_zasiegu": [m["label"] + (f" (brakuje {m['need']})" if m.get("need") else "") for m in r.get("ms") or []] or None,
         "model_skalibrowany": bool(meta.get("calib")),
     }
