@@ -30,8 +30,10 @@ except ImportError:  # pragma: no cover
 API_URL = "https://api.anthropic.com/v1/messages"
 API_VERSION = "2023-06-01"
 MODEL = os.environ.get("AGENT_MODEL", "claude-sonnet-5-5")
-MAX_CANDIDATES = 30
-MAX_TOKENS = 9000
+MAX_CANDIDATES = 80               # pary (zawodnik, rynek) z Typów dnia
+BATCH = 25                        # tylu kandydatów w jednym zapytaniu do API
+MAX_OCCASIONS = 25                # dodatkowo zawodnicy z zakładki Okazje (urodziny, rewanż, rodzinne strony, jubileusz)
+MAX_TOKENS = 8000
 KEEP_DAYS = 10
 EDGE = 1.05                       # minimalny kurs = 1,05 / szansa (5% przewagi na margines błędu modelu)
 
@@ -99,22 +101,33 @@ def venue_split(r):
 
 
 def candidates(data):
+    """Pary (zawodnik, rynek) powyżej progu – jak karty w Typach dnia (jeden zawodnik może mieć kilka rynków)."""
     out = []
     for r in data["rows"]:
         if r.get("inactive"):
             continue
-        best = None
         for k in ("g", "a", "p", "s"):
             p = prob(r, k)
-            if p < THRESH[k]:
-                continue
-            sc = p / THRESH[k]
-            if not best or sc > best[0]:
-                best = (sc, k, p)
-        if best:
-            out.append((best[0], r, best[1], best[2]))
+            if p >= THRESH[k]:
+                out.append((p / THRESH[k], r, k, p))
     out.sort(key=lambda x: -x[0])
-    return out[:MAX_CANDIDATES]
+    top = out[:MAX_CANDIDATES]
+    # zawodnicy z Okazji – oceniamy ich nawet poniżej progu (rynek: jubileuszu, inaczej punkt/gol – lepszy względem progu)
+    have = {r["id"] for _, r, _, _ in top}          # zawodnik już oceniany w jakimś rynku – nie dublujemy
+    occ = []
+    for r in data["rows"]:
+        if r["id"] in have or (r.get("inactive") and not r.get("ret")):
+            continue
+        if not (r.get("bday") or (r.get("rv") or {}).get("fresh") or r.get("htown") or r.get("ms")):
+            continue
+        ms_k = next((m["k"] for m in r.get("ms") or [] if m["k"] in ("g", "a", "p")), None)
+        if ms_k:
+            k = ms_k
+        else:
+            k = max(("p", "g"), key=lambda kk: prob(r, kk) / THRESH[kk])
+        occ.append((prob(r, k) / THRESH[k], r, k, prob(r, k)))
+    occ.sort(key=lambda x: -x[0])
+    return top + occ[:MAX_OCCASIONS]
 
 
 def facts(r, k, p, meta):
@@ -142,7 +155,7 @@ def facts(r, k, p, meta):
                           if r.get("bday") else None),
         "przeciw_bylej_druzynie": ({"meczow_w_tej_druzynie": r["rv"]["gp_for"], "dni_od_odejscia": r["rv"]["days"],
                                     "pierwszy_raz": r["rv"]["first"], "pierwszy_powrot_do_hali": r["rv"]["arena"],
-                                    "po_odejsciu": r["rv"]["after"]} if r.get("rv") else None),
+                                    "po_odejsciu": r["rv"]["after"]} if (r.get("rv") or {}).get("fresh") else None),
         "przewagi": ({"status": {"pp1": "PP1", "pp2": "PP2", "up": "awans do PP1", "down": "spadek z PP1", "none": "bez przewag"}.get(r["pp"]["st"]),
                       "pp1_w_ost_meczach": f'{r["pp"]["n1"]}/{r["pp"]["n"]}', "sek_w_przewadze_ost": r["pp"]["avg"],
                       "sek_wczesniej": r["pp"]["avg_prev"]} if r.get("pp") else None),
@@ -162,7 +175,7 @@ def facts(r, k, p, meta):
 def call_claude(key: str, items: list):
     user = ("Oceń poniższe typy (każdy osobno). Dane z modelu:\n" +
             json.dumps(items, ensure_ascii=False))
-    r = requests.post(API_URL, timeout=180, headers={
+    r = requests.post(API_URL, timeout=300, headers={
         "x-api-key": key, "anthropic-version": API_VERSION, "content-type": "application/json"},
         json={"model": MODEL, "max_tokens": MAX_TOKENS, "system": SYSTEM,
               "messages": [{"role": "user", "content": user}]})
@@ -209,7 +222,19 @@ def main(argv=None):
             pass
 
     print(f"Agent AI: oceniam {len(items)} kandydatów modelem {MODEL}...")
-    oceny, usage = call_claude(key, items)
+    oceny, usage = [], {}
+    for i in range(0, len(items), BATCH):
+        try:
+            part, u = call_claude(key, items[i:i + BATCH])
+        except Exception as e:                       # jedna paczka się nie udała – reszta ocen zostaje
+            print(f"Agent AI: paczka {i // BATCH + 1} – błąd: {e}", file=sys.stderr)
+            continue
+        oceny += part
+        for kk, v in (u or {}).items():
+            if isinstance(v, int):
+                usage[kk] = usage.get(kk, 0) + v
+    if not oceny:
+        raise RuntimeError("żadna paczka ocen się nie udała")
     known = {it["klucz"]: it for it in items}
     result = {}
     for o in oceny:

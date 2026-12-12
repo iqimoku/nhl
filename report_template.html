@@ -425,6 +425,8 @@ table.mini{background:var(--panel)}
 .ai{margin-top:10px;padding:10px 12px;border-radius:var(--r-md);background:color-mix(in srgb,var(--accent) 9%,var(--raised));border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));font-size:13px}
 .ai p{margin:4px 0 0;line-height:1.5}
 .ai-h{font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ai-tag{font-size:12px;letter-spacing:.01em;color:var(--accent)}
+.ai-f{margin-top:6px;font-size:11px;color:var(--muted)}
 .ai.small{margin-top:8px;padding:8px 10px;font-size:12.5px}
 .mbox .ai{margin:8px 14px 0}
 .aiv{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
@@ -489,6 +491,7 @@ table.mini{background:var(--panel)}
 :root[data-theme="light"] .rvb:not(.hot){color:#C2410C}
 .rvrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .rvrow:last-child{border-bottom:0}
+.rvrow .rvai{flex:1 1 100%}
 .rvrow .tn{flex:1 1 260px;min-width:0}
 .rvrow .tn small{display:block;color:var(--muted);font-size:12px;line-height:1.5}
 .rvrow .rvp{display:flex;gap:14px;flex:none;align-items:center}
@@ -1011,7 +1014,7 @@ function playerCard(r, i){
     <div class="odds">${MK4.map(([k, lab, fn]) => { const p = fn(r);
       return `<button class="ob ${st.m === k ? "on" : ""} ${p >= HI[k] ? "hi" : ""}" data-id="${r.id}" aria-label="${lab}: ${pc(p)}, kurs fair ${fair(p)}">
         <span>${lab}</span><b>${pc(p)}</b><small>${fair(p)}</small></button>`; }).join("")}</div>
-    <div class="pc-act">${slipBtn(r, st.m)}${aiVerdict(r, st.m)}</div>
+    <div class="pc-act">${slipBtn(r, st.m)}</div>
     <div class="pc-f">
       <span>TOI <b>${n2(r.toi,1)}</b>${t ? ` <span class="${t.diff<=-1.5?"down":t.diff>=1.5?"up":""}">${t.diff>0?"+":""}${n2(t.diff,1)}</span>` : ""}</span>
       <span>forma: ${flab} w <b>${f[fk] ?? 0}/${f.gp || 0}</b></span>
@@ -1376,7 +1379,7 @@ function pickCard(r, k, why){
   return `<div class="pick">
     <div class="pick-h">
       <div class="pid">${avatar(r, 44)}<div><a href="#" class="plink name" data-id="${r.id}" title="Pokaż H2H, formę i miesiące">${esc(r.name)} ↗</a><span class="pos"> ${esc(r.pos)}</span>
-        <div class="match"><b>${esc(r.team)}</b> ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)}</div>${r.bday || r.ms || r.rv || r.htown || r.pp ? `<div class="pc-badges">${ppBadge(r)}${rvBadge(r)}${htBadge(r)}${bdayBadge(r)}${msBadge(r)}</div>` : ""}</div></div>
+        <div class="match"><b>${esc(r.team)}</b> ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)}</div>${r.bday || r.ms || rvOn(r) || r.htown || r.pp ? `<div class="pc-badges">${ppBadge(r)}${rvBadge(r)}${htBadge(r)}${bdayBadge(r)}${msBadge(r)}</div>` : ""}</div></div>
       <div class="pick-p"><div class="mk">${mk.name}</div><b>${pc(p)}</b><div class="match">kurs fair ${fair(p)}</div></div>
     </div>
     ${quickH2H(r, k)}
@@ -1417,7 +1420,6 @@ function openPlayer(id){
       <div class="mprobs">${P.map(([l, p]) => `<div><small>${l}</small><b>${pc(p)}</b><small>fair ${fair(p)}</small></div>`).join("")}</div>
     </div>
     <div class="madd"><span class="match">Dodaj do kuponu:</span>${["g","a","p","s"].map(k => slipBtn(r, k, true)).join("")}</div>
-    ${["g","a","p","s"].map(k => aiBlock(r, k, true)).join("")}
     ${fatBlock(r)}
     ${ppBlock(r)}
     ${occasionBlock(r)}
@@ -1621,8 +1623,17 @@ function aiVerdict(r, k){
 function aiBlock(r, k, withMarket){
   const a = AG[r.id + "|" + k];
   if(!a) return "";
-  return `<div class="ai"><div class="ai-h">🤖 Ocena AI${withMarket ? ` – ${MKL[k]}` : ""} <span class="aiv ${a.verdict === "PAS" ? "pas" : "go"}">${esc(a.verdict)}</span></div>
-    <p>${esc(a.text)}</p></div>`;
+  const when = AGMETA && AGMETA.generated ? ` · ${esc(String(AGMETA.generated).slice(11, 16))}` : "";
+  return `<div class="ai"><div class="ai-h"><span class="ai-tag">🤖 Informacja od agenta AI</span>${withMarket ? `<span class="match">${MKL[k]}</span>` : ""}
+      <span class="aiv ${a.verdict === "PAS" ? "pas" : "go"}">${esc(a.verdict)}</span></div>
+    <p>${esc(a.text)}</p>
+    <div class="ai-f">Podpowiedź modelu językowego na podstawie danych z raportu${when} – może się mylić, decyzja należy do Ciebie.</div></div>`;
+}
+// Okazje: agent ocenia jeden (najlepszy) rynek zawodnika – pokaż ten, który ma ocenę
+function aiAny(r, prefer){
+  const order = [...(prefer || []), "p", "g", "a", "s"].filter((k, i, a) => a.indexOf(k) === i);
+  const k = order.find(k => AG[r.id + "|" + k]);
+  return k ? aiBlock(r, k, true) : "";
 }
 
 // ======================= KUPON =======================
@@ -1705,15 +1716,12 @@ function renderSlip(){
       const o = getOdds(x.id, x.k), oddsHtml = editable
         ? `<input type="number" step="0.01" min="1.01" class="oddin" data-id="${x.id}" data-k="${x.k}" value="${o || ""}" placeholder="kurs"> <span class="evout" data-id="${x.id}" data-k="${x.k}">${evHtml(x.p, o)}</span>`
         : (o ? `kurs ${n2(o)}` : "");
-      const ai = SLIP_DAY === M.date ? AG[x.id + "|" + x.k] : null;
       return `<div class="sitem s-${s.st}">
         <div class="pid">${avatar(x, 36)}<div><b>${esc(x.name)}</b><div class="match">${esc(x.team)} ${x.home ? "vs" : "@"} ${esc(x.opp)} · ${esc(x.time)}</div></div>
           <span class="sres">${s.st === "win" ? "✓" : s.st === "loss" ? "✗" : s.st === "void" ? "↺" : "…"}</span></div>
         <div class="sline"><span class="smk">${MKL[x.k]}</span> <b>${pc(x.p)}</b> <span class="match">fair ${fair(x.p)}</span>
           <span class="slab">${esc(s.lab)}${s.det ? ` · ${esc(s.det)}` : ""}</span></div>
         ${oddsHtml ? `<div class="sodds">${oddsHtml}</div>` : ""}
-        ${ai ? `<div class="ai small"><span class="aiv ${ai.verdict === "PAS" ? "pas" : "go"}">🤖 ${esc(ai.verdict)}</span> ${esc(ai.text)}</div>`
-             : (editable && Object.keys(AG).length ? `<div class="match small">Brak oceny AI – AI ocenia kandydatów z Typów dnia.</div>` : "")}
         ${editable ? `<button class="sdel" data-id="${x.id}" data-k="${x.k}">Usuń</button>` : ""}
       </div>`;
     }).join("");
@@ -1885,11 +1893,13 @@ function htInfo(r){
     <small>${x.gp ? `W tej hali jako gość: <b>${x.gp} m. · ${x.g} G · ${x.a} A</b> · gol w ${x.hg}/${x.gp} · punkt w ${x.hp}/${x.gp}${x.ht ? ` · ${x.ht}× hat-trick 🎩` : ""}
       · na mecz ${rate(x.p, x.gp)} pkt${c.gp ? ` (kariera ${rate(c.p, c.gp)})` : ""}` : "Pierwszy mecz w NHL w tej hali jako gość."}</small>`;
 }
+// rewanż liczy się tylko w pierwszym roku po odejściu z klubu (później to zwykły rywal)
+const rvOn = r => !!(r.rv && r.rv.fresh);
 function rvBadge(r){
   const v = r.rv;
-  if(!v) return "";
+  if(!rvOn(r)) return "";
   const hot = v.first && v.fresh;
-  const lab = v.first ? (v.fresh ? "🔥 1. raz vs była drużyna" : "⚔️ 1. raz vs była drużyna") : `⚔️ vs była drużyna${v.fresh ? " (< 1 rok)" : ""}`;
+  const lab = v.first ? "🔥 1. raz vs była drużyna" : "⚔️ rewanż vs była drużyna";
   return `<span class="rvb ${hot ? "hot" : ""}" title="${esc(rvText(r))}">${lab}</span>`;
 }
 function rvText(r){
@@ -1907,7 +1917,7 @@ function rvInfo(r){
 }
 function occasionBlock(r){
   let h = "";
-  if(r.rv) h += `<div class="occ"><h4>⚔️ Mecz przeciw byłej drużynie ${rvBadge(r)}</h4>${rvInfo(r)}</div>`;
+  if(rvOn(r)) h += `<div class="occ"><h4>⚔️ Mecz przeciw byłej drużynie ${rvBadge(r)}</h4>${rvInfo(r)}</div>`;
   if(r.htown) h += `<div class="occ"><h4>🏡 Mecz w rodzinnych stronach ${htBadge(r)}</h4>${htInfo(r)}
     ${r.htown.hist && r.htown.hist.gp ? `<details class="bdmore"${r.htown.hist.gp <= 6 ? " open" : ""}><summary>Wszystkie mecze w tej hali (${r.htown.hist.gp})</summary>${bdLogTable(r.htown.hist.log)}</details>` : ""}</div>`;
   if(r.bday) h += `<div class="occ"><h4>🎂 Dziś urodziny${r.bday.age != null ? ` – kończy ${r.bday.age} ${lata(r.bday.age)}` : ""}</h4>${bdaySummary(r)}
@@ -1968,26 +1978,28 @@ function renderBnext(up, WD){
 
 function renderHometown(pool){
   const L = pool.filter(r => r.htown && (!r.inactive || r.retOn)).sort((a, b) => (a.htown.km ?? 999) - (b.htown.km ?? 999) || b.m.p.p1 - a.m.p.p1);
-  const head = `<h3 class="sec">🏡 Mecz w rodzinnych stronach <span class="match">– zawodnik gra jako gość w hali do ${M.htkm || 250} km od miejsca urodzenia (rodzina i znajomi na trybunach); historia z całej kariery w tej hali</span></h3>`;
+  const head = `<h3 class="sec">🏡 Mecz w rodzinnych stronach <span class="match">– zawodnik gra jako gość w hali do 50 km od miejsca urodzenia (rodzina i znajomi na trybunach); historia z całej kariery w tej hali</span></h3>`;
   if(!L.length) return head + `<p class="match">Dziś nikt nie gra w rodzinnych stronach.</p>`;
   return head + `<div class="tbox">${L.map(r => `<div class="rvrow">${avatar(r, 40)}
       <div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="pos">${esc(r.pos)}</span> ${htBadge(r)}
         <small>${esc(r.team)} @ ${esc(r.opp)} · u nas: ${esc(plWhen(gameUtc(r)) || r.time)}</small>${htInfo(r)}
         ${r.htown.hist && r.htown.hist.gp ? `<details class="bdmore"><summary>Mecze w tej hali (${r.htown.hist.gp})</summary>${bdLogTable(r.htown.hist.log)}</details>` : ""}</div>
       <div class="rvp"><div><small>Gol</small><b>${pc(r.m.g.p1)}</b></div><div><small>Punkt</small><b>${pc(r.m.p.p1)}</b></div>${slipBtn(r, "g", true)}${slipBtn(r, "p", true)}</div>
+      ${(() => { const ai = aiAny(r, ["g", "p"]); return ai ? `<div class="rvai">${ai}</div>` : ""; })()}
     </div>`).join("")}</div>
     <p class="match">Miejsce urodzenia z danych NHL, odległość liczona do hali (także przez granicę, np. St. Catharines – Buffalo). Procenty to zwykła prognoza modelu; czy „dom” coś daje, sprawdza backtest – sekcja <i>RODZINNE STRONY</i>.</p>`;
 }
 
 function renderRevenge(pool){
-  const rank = r => r.rv.first && r.rv.fresh ? 0 : r.rv.first ? 1 : r.rv.fresh ? 2 : 3;
-  const L = pool.filter(r => r.rv && (!r.inactive || r.retOn)).sort((a, b) => rank(a) - rank(b) || b.m.p.p1 - a.m.p.p1);
-  const head = `<h3 class="sec">⚔️ Rewanż – mecze przeciw byłej drużynie <span class="match">– na górze pierwszy mecz po transferze; dane z ostatnich 6 sezonów</span></h3>`;
-  if(!L.length) return head + `<p class="match">Dziś nikt nie gra przeciw byłej drużynie.</p>`;
+  const rank = r => r.rv.first ? 0 : 1;
+  const L = pool.filter(r => rvOn(r) && (!r.inactive || r.retOn)).sort((a, b) => rank(a) - rank(b) || b.m.p.p1 - a.m.p.p1);
+  const head = `<h3 class="sec">⚔️ Rewanż – mecze przeciw byłej drużynie <span class="match">– tylko do roku po odejściu z klubu; na górze pierwszy mecz po transferze</span></h3>`;
+  if(!L.length) return head + `<p class="match">Dziś nikt nie gra przeciw drużynie, z której odszedł w ostatnim roku.</p>`;
   return head + `<div class="tbox">${L.map(r => `<div class="rvrow">${avatar(r, 40)}
       <div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="pos">${esc(r.pos)}</span> ${rvBadge(r)}
         <small>${esc(r.team)} ${r.home ? "vs" : "@"} ${esc(r.opp)} · u nas: ${esc(plWhen(gameUtc(r)) || r.time)}</small>${rvInfo(r)}</div>
       <div class="rvp"><div><small>Gol</small><b>${pc(r.m.g.p1)}</b></div><div><small>Punkt</small><b>${pc(r.m.p.p1)}</b></div>${slipBtn(r, "g", true)}${slipBtn(r, "p", true)}</div>
+      ${(() => { const ai = aiAny(r, ["g", "p"]); return ai ? `<div class="rvai">${ai}</div>` : ""; })()}
     </div>`).join("")}</div>
     <p class="match">„Rewanż” to głośna historia – bukmacherzy i kibice ją znają, więc kurs bywa niższy. Procenty to zwykła prognoza modelu;
       czy przeciw byłej drużynie (zwłaszcza za pierwszym razem) zawodnicy trafiają częściej, sprawdza backtest – sekcja <i>REWANŻ</i>.</p>`;
@@ -2015,10 +2027,11 @@ function renderOkazje(){
     ${r.bday.gp ? `<details class="bdmore"${r.bday.gp <= 4 ? " open" : ""}><summary>Mecze w dniu urodzin (${r.bday.gp})</summary>${bdayLog(r)}</details>` : ""}
     <div class="mtags" style="margin-top:10px">${["g","a","p"].map(k => `<span class="mtag">${MS_MK[k]} dziś <b>${pc(r.m[k].p1)}</b></span>`).join("")}<span class="mtag">Hat-trick <b>${pc(Math.max(0, 1 - Math.exp(-r.m.g.lam) * (1 + r.m.g.lam + r.m.g.lam ** 2 / 2)))}</b></span></div>
     <div class="pick-odds">${slipBtn(r, "g", true)}${slipBtn(r, "p", true)}</div>
+    ${aiAny(r, ["g", "p"])}
   </div>`;
   const msRow = ({r, m}) => `<div class="msrow">${avatar(r, 34)}<div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="msb">${MS_ICON[m.k]} ${esc(m.label)}</span>
         <small>${esc(r.team)} ${r.home?"vs":"@"} ${esc(r.opp)} · ${esc(r.time)} · ${m.k === "gp" ? (r.car && r.car.gp ? `ma ${r.car.gp} meczów` : "pierwszy mecz w NHL") : `ma ${m.have}, brakuje ${m.need}${m.need > 1 ? ` – dziś potrzeba ${m.need}+` : ""}`}</small>${msHist(r, m)}</div>
-        ${m.k === "gp" ? "" : `<div class="msp"><b>${pc(m.p)}</b><small>fair ${fair(m.p)}</small></div>${m.need === 1 ? slipBtn(r, m.k) : ""}`}</div>`;
+        ${m.k === "gp" ? "" : `<div class="msp"><b>${pc(m.p)}</b><small>fair ${fair(m.p)}</small></div>${m.need === 1 ? slipBtn(r, m.k) : ""}`}</div>${(() => { const ai = aiAny(r, m.k === "gp" ? ["p", "g"] : [m.k]); return ai ? `<div class="rvai">${ai}</div>` : ""; })()}`;
   $("#okazje").innerHTML = `
     <div class="note"><b>Ciekawostka, nie przewaga.</b> Urodziny, rewanże, rodzinne strony i jubileusze nie zmieniają procentów modelu – szanse obok to zwykła prognoza na dziś
       (dla jubileuszu: szansa, że zdobędzie tyle, ile brakuje). Bukmacherzy i kibice lubią te historie, więc kurs na „urodzinowego gola” bywa raczej niższy niż wyższy.

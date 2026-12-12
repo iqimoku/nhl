@@ -145,9 +145,9 @@ Zakładka **🎂 Okazje** pokazuje dwie rzeczy.
 - jak mu szło przeciw nim po odejściu,
 - czy to **pierwszy mecz przeciw byłej drużynie** i czy **pierwszy powrót do ich hali**.
 
-Na górze listy są pierwsze mecze w pierwszym roku po transferze, oznaczone 🔥.
+Pokazujemy tylko mecze **do roku po odejściu z klubu**, bo później była drużyna to zwykły rywal. Na górze listy jest **pierwszy mecz po transferze 🔥**, a niżej kolejne „rewanże” w tym samym roku ⚔️. Backtest w sekcji REWANŻ nadal porównuje wszystkie grupy, łącznie z meczami po ponad roku, żeby było widać, czy ta granica ma sens.
 
-**Mecz w rodzinnych stronach 🏡.** Zawodnik gra jako gość w hali do 250 km od miejsca urodzenia, więc na trybunach są rodzina i znajomi. Do 60 km to „rodzinne miasto”, dalej „blisko domu”. Liczymy też przez granicę, np. St. Catharines – Buffalo czy Windsor – Detroit. Przy zawodniku widać pełną historię jego meczów w tej hali z całej kariery: gole, asysty, mecze z punktem, średnią na mecz w porównaniu z karierą i listę meczów.
+**Mecz w rodzinnych stronach 🏡.** Zawodnik gra jako gość w hali najwyżej 50 km od miejsca urodzenia, więc na trybunach są rodzina i znajomi. Do 20 km to „rodzinne miasto”, 20–50 km to „blisko domu”. Liczymy też przez granicę, np. St. Catharines – Buffalo czy Windsor – Detroit. Przy zawodniku widać pełną historię jego meczów w tej hali z całej kariery: gole, asysty, mecze z punktem, średnią na mecz w porównaniu z karierą i listę meczów.
 
 Miejsce urodzenia bierzemy ze składów NHL. Współrzędne miejscowości są w pliku `places_na.json`, zbudowanym z GeoNames (CC BY 4.0) przez `tools/build_places.py`. Hale są w pliku `arenas.py`.
 
@@ -201,7 +201,9 @@ Rozliczanie jest automatyczne. Przy każdym przebiegu model pobiera wyniki mecz�
 
 ## Agent AI – ocena typu (Claude)
 
-Po raporcie automat wysyła do modelu Claude (Anthropic) do 30 najlepszych kandydatów. Wysyła tylko liczby z naszego modelu, bez żadnych danych o tobie. Claude ocenia każdego kandydata w najwyżej 5 zdaniach, jak zdyscyplinowany sharp bettor, i daje werdykt „GRAJ od kursu X” albo „PAS”. Oceny widać na kartach, w Typach dnia, w oknie zawodnika i w kuponie. AI może się mylić, a jego ocena nie jest pewnikiem.
+Po raporcie automat wysyła do modelu Claude (Anthropic) kandydatów z **Typów dnia** oraz zawodników z zakładki **Okazje**. Kandydaci z Typów dnia to pary zawodnik–rynek powyżej progu, do 80 par. Z Okazji idzie do 25 zawodników: z urodzinami, rewanżem, w rodzinnych stronach albo przed jubileuszem. Wysyłamy wyłącznie liczby z naszego modelu, bez żadnych danych o tobie. Agent ocenia każdy typ w najwyżej 5 zdaniach, jak zdyscyplinowany sharp bettor, i daje werdykt „GRAJ od kursu X” albo „PAS”.
+
+Oceny widać **tylko w Typach dnia i w zakładce Okazje**, w ramce **„🤖 Informacja od agenta AI”** z godziną oceny. Nie ma ich na kartach zawodników, w oknie zawodnika ani w kuponie. To podpowiedź AI, która może się mylić.
 
 Uruchomienie (raz):
 1. Załóż konto na **console.anthropic.com**, dodaj środki (Billing) i ustaw **limit wydatków** (Limits), np. 10 $ miesięcznie.
@@ -209,7 +211,7 @@ Uruchomienie (raz):
 3. W repozytorium na GitHubie wejdź w **Settings → Secrets and variables → Actions → New repository secret**. Nazwa: `ANTHROPIC_API_KEY`, wartość: klucz. Klucza nie wklejaj nigdzie indziej, ani do plików, ani do commitów.
 4. Uruchom **Actions → Raport NHL → Run workflow**.
 
-Koszt: jeden przebieg z modelem `claude-sonnet-5-5` to kilka do kilkunastu centów. Gdy kandydaci nie zmienili się od poprzedniego przebiegu, agent nie wywołuje API wcale. Wychodzi zwykle 3–8 $ miesięcznie. Model zmienisz zmienną `AGENT_MODEL` w kroku „Agent AI” w `raport.yml`. Bez klucza wszystko działa jak dotąd, tylko bez ocen AI. Błąd agenta nigdy nie blokuje raportu.
+Koszt: jeden przebieg z modelem `claude-sonnet-5-5` to około 20–30 centów (kandydaci idą w paczkach po 25). Gdy kandydaci nie zmienili się od poprzedniego przebiegu, agent nie wywołuje API wcale. Wychodzi zwykle 10–15 $ miesięcznie. Taniej będzie z modelem Haiku, ale oceny będą prostsze. Model zmienisz zmienną `AGENT_MODEL` w kroku „Agent AI” w `raport.yml`. Bez klucza wszystko działa jak dotąd, tylko bez ocen AI. Błąd agenta nigdy nie blokuje raportu.
 
 ## Bezpieczeństwo (przegląd wg OWASP Top 10)
 

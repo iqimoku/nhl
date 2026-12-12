@@ -11,8 +11,8 @@ from pathlib import Path
 
 from arenas import ARENAS
 
-HOME_KM = 60        # „rodzinne miasto” (dojazd jak na mecz u siebie)
-NEAR_KM = 250       # „blisko domu” – rodzina i znajomi bez problemu dojadą
+HOME_KM = 20        # „rodzinne miasto” – praktycznie to samo miasto lub przedmieścia
+NEAR_KM = 50        # „blisko domu” – maks. 50 km od hali
 
 
 def norm(s: str) -> str:
