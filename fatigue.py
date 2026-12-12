@@ -38,7 +38,10 @@ def team_schedule(http, team: str, season: int, live: bool):
         h, a = (g.get("homeTeam") or {}).get("abbrev"), (g.get("awayTeam") or {}).get("abbrev")
         if not h or not a or len(g.get("gameDate", "")) != 10:
             continue
-        out.append({"date": g["gameDate"], "home": h, "away": a, "utc": g.get("startTimeUTC", "")})
+        out.append({"date": g["gameDate"], "home": h, "away": a, "utc": g.get("startTimeUTC", ""),
+                    "type": g.get("gameType"), "state": g.get("gameState", ""),
+                    "hs": (g.get("homeTeam") or {}).get("score"), "as": (g.get("awayTeam") or {}).get("score"),
+                    "last": (g.get("gameOutcome") or {}).get("lastPeriodType", "")})
     out.sort(key=lambda x: x["date"])
     return out
 

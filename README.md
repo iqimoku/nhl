@@ -193,6 +193,26 @@ Szansa na strzały zawodnika jest poprawiona o halę dzisiejszego meczu względe
 
 W Typach dnia jest sekcja **„Hala i wysokość”** z najmocniejszymi typami na 3+ SOG w halach, które liczą strzały hojnie. Backtest ma sekcje *WYSOKOŚĆ* i *EFEKT HALI*, która sprawdza, czy poprawka hali trafia.
 
+## Tabela i motywacja 📊 (osobna zakładka)
+
+Zakładka **📊 Tabela** pokazuje sytuację drużyn przed dzisiejszymi meczami. Dane pochodzą z tabeli NHL na dany dzień i z terminarzy drużyn (`motivation.py`).
+
+- **Mecze dnia – stawka.** Przy każdym meczu widać obie drużyny: miejsce w dywizji i konferencji, punkty nad albo pod kreską playoff, mecze w zapasie, ile meczów zostało, ostatnie 10 meczów, serię i bilans bramek. Do tego oznaczenia:
+  - **🔥 mecz za 4 punkty**: obie drużyny tuż przy kresce, blisko siebie w tabeli,
+  - mecz dywizyjny albo w konferencji,
+  - **bilans sezonu** między drużynami i liczba spotkań do końca,
+  - link do H2H drużyn z 20 sezonów.
+- **Wyścig o playoff.** Obie konferencje z oznaczeniem miejsc w playoff: A1–A3 itd. oraz dzikie karty WC1 i WC2.
+- **Szanse na playoff (liczone przy każdym raporcie).** Przy każdym raporcie robimy symulację Monte Carlo reszty sezonu (`playoff_sim.py`, 10 000 symulacji). Siła drużyny to pół na pół bilans bramek (wzór pitagorejski) i procent punktów, ściągnięte do średniej przy małej liczbie meczów, z losową niepewnością. Każdy pozostały mecz liczymy metodą log5 z przewagą lodowiska i dogrywkami (przegrany po dogrywce dostaje 1 pkt). Kwalifikacja jak w NHL: 3 najlepsze w dywizji + 2 dzikie karty, przy remisie decydują zwycięstwa w regulaminowym czasie. W tabeli widać szansę na playoff, zmianę od wczoraj i od tygodnia, wykres z 30 dni, szansę na wygranie dywizji i prognozę punktów (przedział 10–90%). Historia jest w `docs/playoff_odds.json`.
+- **Loteria draftu.** 16 drużyn spoza playoff od najgorszej, z szansą w 1. losowaniu. W NHL losuje się tylko 1. i 2. wybór, drużyna może awansować najwyżej o 10 miejsc, a wygrać loterię najwyżej 2 razy w 5 lat.
+- **Etykiety drużyn:** 🎯 walczy o playoff (±4 pkt od kreski), ✅ spokojnie albo awans zapewniony, 😴 awans pewny w końcówce (ostatnie 10 meczów, czyli ryzyko odpoczynku gwiazd), 📉 bez szans (8+ pkt straty i ≤ 30 meczów do końca, czyli ryzyko tankowania), ❌ wyeliminowani.
+- **Zawodnicy – kąty z tabeli:**
+  - zawodnicy drużyn bez szans, którym rosną minuty albo którzy awansowali do PP1, bo po wyprzedaży weteranów młodsi grają więcej,
+  - gwiazdy drużyn z pewnym awansem w końcówce, czyli ryzyko odpoczynku,
+  - zawodnicy grający przeciw drużynom bez szans.
+
+W Typach dnia „rywal bez szans” liczy się jako argument „za”, a „pewny playoff w końcówce” jako „uważaj”. Procenty modelu się nie zmieniają. Backtest w sekcji *MOTYWACJA* sprawdza, czy zawodnicy w tych sytuacjach trafiają inaczej, niż przewiduje model. W grudniu to głównie tło, a prawdziwe znaczenie ma od lutego i marca.
+
 ## Kupon (maks. 5 typów) i rozliczanie
 
 Na karcie zawodnika, w Typach dnia i w oknie zawodnika jest przycisk **＋ do kuponu**. Kupon (przycisk 🎫 u góry) mieści 5 typów na dany raport i zapamiętuje się w twojej przeglądarce przez 7 dni. Przy każdym typie możesz wpisać kurs, a strona policzy EV.

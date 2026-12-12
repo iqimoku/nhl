@@ -40,6 +40,8 @@ import places
 import pp as pp_mod
 import fatigue
 import rink as rink_mod
+import motivation
+import playoff_sim
 
 try:
     import requests
@@ -751,7 +753,7 @@ def analyse_day(http: Http, day: dt.date, workers: int, historical_rosters=False
                 if not quiet:
                     print(f"  ! H2H drużyn {g['id']}: {e}", file=sys.stderr)
 
-    global LAST_FAT, RINK
+    global LAST_FAT, RINK, LAST_MOT
     try:
         # bieżący sezon doliczamy tylko w raporcie dnia; w backteście wyłącznie sezony wcześniejsze
         RINK = rink_mod.factors(http, season, day, include_current=season >= live)
@@ -766,8 +768,17 @@ def analyse_day(http: Http, day: dt.date, workers: int, historical_rosters=False
         if not quiet:
             print(f"  ! zmęczenie/terminarz: {e}", file=sys.stderr)
 
+    try:
+        LAST_MOT = motivation.for_games(http, games, day, season, season >= live)
+    except Exception as e:
+        LAST_MOT = None
+        if not quiet:
+            print(f"  ! tabela/motywacja: {e}", file=sys.stderr)
+
     rows = [build_row(p, g, logs.get(p["id"], []), day, team_dates, factors, season, gk) for p, g in players]
     for r in rows:
+        r["mot"] = motivation.code(LAST_MOT, r["team"])         # do backtestu: sytuacja w tabeli
+        r["mot_o"] = motivation.code(LAST_MOT, r["opp"])
         r["fat"] = fatigue.code(LAST_FAT.get(r["team"]))        # do backtestu: zmęczenie drużyny zawodnika
         r["fat_o"] = fatigue.code(LAST_FAT.get(r["opp"]))      # … i rywala
         r["alt"] = fatigue.alt_code(LAST_FAT.get(r["team"]))   # wysokość hali (gość / gospodarz)
@@ -840,6 +851,8 @@ def write_csv(rows, path: Path):
 
 
 LAST_BNEXT = None   # nadchodzące urodziny (special.upcoming) – do strony
+LAST_PO = None      # szanse na playoff (playoff_sim.run) – do strony
+LAST_MOT = None     # tabela i motywacja (motivation.for_games) – do strony
 RINK = {}           # efekt hali na SOG (rink.factors) – liczony w analyse_day
 LAST_FAT = {}       # zmęczenie i terminarz drużyn dnia (fatigue.for_games) – do strony
 LAST_PPT = None     # skuteczność przewag / osłabień drużyn (pp.enrich) – do strony
@@ -865,6 +878,8 @@ def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, c
         "ppt": LAST_PPT,
         "fat": LAST_FAT or None,
         "rink": RINK or None,
+        "mot": LAST_MOT,
+        "po": LAST_PO,
         "goalies": {t: v for t, v in LAST_GOALIES.items() if v},
         "th2h": {str(k): v for k, v in LAST_TEAM_H2H.items()},
         "th2h_from": season_label(season_minus(season, TEAM_H2H_SEASONS - 1)),
@@ -989,7 +1004,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     import numpy as np
     global CALIB
     saved, CALIB = CALIB, None
-    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "bd", "rv", "hto", "fat", "fat_o", "alt", "rink")}
+    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "bd", "rv", "hto", "fat", "fat_o", "alt", "rink", "mot", "mot_o")}
     names = []
     day = start
     try:
@@ -1020,6 +1035,8 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
                 cols["fat_o"].append(r.get("fat_o", 0.0))
                 cols["alt"].append(r.get("alt", 0.0))
                 cols["rink"].append(r["m"]["s"].get("rink", 1.0))
+                cols["mot"].append(r.get("mot", 0.0))
+                cols["mot_o"].append(r.get("mot_o", 0.0))
                 names.append((r["name"], r["team"], r["opp"]))
             print(f"  {day}: {len(games)} meczów, {n_day} zawodników ocenionych", flush=True)
             day += dt.timedelta(days=1)
@@ -1066,6 +1083,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     report_hometown(D, P)
     report_fatigue(D, P)
     report_altitude_rink(D, P)
+    report_motivation(D, P)
 
     path = out_dir / f"backtest_{start}_{end}.csv"
     with path.open("w", newline="", encoding="utf-8-sig") as f:
@@ -1139,6 +1157,15 @@ def report_fatigue(D, P):
     _flag_table(P, [("jego drużyna B2B", f == 2), ("jego drużyna 3 w 4 dni", f == 1), ("jego drużyna wypoczęta", f == 0),
                     ("rywal B2B", o == 2), ("rywal B2B, jego drużyna nie", (o == 2) & (f == 0)),
                     ("jego B2B, rywal wypoczęty", (f == 2) & (o == 0))])
+
+
+def report_motivation(D, P):
+    m, o = D["mot"], D["mot_o"]
+    print("\n=== MOTYWACJA – SYTUACJA W TABELI (końcówka sezonu) ===")
+    print("Wskaźnik = faktycznie / prognoza modelu. Np. < 1 dla 'pewny playoff' = gwiazdy oszczędzane bardziej, niż model zakłada.")
+    _flag_table(P, [("jego drużyna: pewny playoff, ost. 10 m.", m == 3), ("jego drużyna: bez szans (tank)", m == 2),
+                    ("jego drużyna: wyścig o playoff", m == 1), ("rywal: bez szans (tank)", o == 2),
+                    ("rywal: pewny playoff, ost. 10 m.", o == 3), ("pozostałe", (m == 0) & (o == 0))])
 
 
 def report_altitude_rink(D, P):
@@ -1293,6 +1320,12 @@ def main(argv=None):
         LAST_BNEXT = special.upcoming(http, day, get_schedule, get_roster, season_of(dt.date.today()), a.workers)
     except Exception as e:  # urodziny i jubileusze nie mogą zablokować raportu
         print(f"  ! Okazje (urodziny/jubileusze) pominięte: {e}", file=sys.stderr)
+    global LAST_PO
+    try:
+        if season_of(day) >= season_of(dt.date.today()):
+            LAST_PO = playoff_sim.run(http, day, season_of(day), (site / "playoff_odds.json") if site else None)
+    except Exception as e:  # symulacja nie może zablokować raportu
+        print(f"  ! szanse na playoff pominięte: {e}", file=sys.stderr)
     if site:
         write_status(site, day, len(games))
     if elc_rows:

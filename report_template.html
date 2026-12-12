@@ -539,6 +539,23 @@ details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margi
 .note{padding:10px 14px;border-radius:var(--r-md);background:var(--raised);font-size:12.5px;line-height:1.55;color:var(--muted)}
 .tab[data-m="okazje"]{color:#E879F9;border-color:color-mix(in srgb,#E879F9 40%,var(--line))}
 .tab[data-m="okazje"].on{background:#E879F9;border-color:#E879F9;color:#2A0530}
+.tab[data-m="tabela"]{color:#60A5FA}
+.tab[data-m="tabela"].on{background:#60A5FA;border-color:#60A5FA;color:#04122B}
+.mtab{width:100%;min-width:0;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.mtab th,.mtab td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.mtab th{color:var(--muted);font-weight:600;font-size:11.5px}
+.mtab tr.today td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.mtab tr.cut td{border-bottom:2px dashed var(--accent)}
+.mtag2{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;background:var(--raised);color:var(--muted)}
+.mtag2.race{background:color-mix(in srgb,#F59E0B 18%,transparent);color:#F59E0B}
+.mtag2.safe,.mtag2.clinched,.mtag2.in{background:var(--good-soft);color:var(--good)}
+.mtag2.rest{background:color-mix(in srgb,#A78BFA 18%,transparent);color:#A78BFA}
+.mtag2.tank,.mtag2.elim,.mtag2.out{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.pobar{display:inline-block;width:64px;height:7px;border-radius:4px;background:var(--line);vertical-align:middle;margin-right:6px;overflow:hidden}
+.pobar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.pobig{font-family:var(--display);font-size:16px;font-weight:600}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px}
+@media (max-width:720px){ .mgrid{grid-template-columns:1fr} .tab[data-m="tabela"]{flex:0 0 52px} .tab[data-m="tabela"].on{background:color-mix(in srgb,#60A5FA 22%,transparent);color:#60A5FA} }
 @media (max-width:720px){ .tab .tl{display:none} .tab[data-m="okazje"]{flex:0 0 52px} .tab[data-m="okazje"].on{background:color-mix(in srgb,#E879F9 22%,transparent);color:#E879F9} }
 
 [hidden]{display:none !important}
@@ -574,10 +591,12 @@ details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margi
     <button class="tab" data-m="s">Strzały</button>
     <button class="tab" data-m="top">Typy dnia</button>
     <button class="tab" data-m="okazje" title="Urodziny, rewanże i jubileusze">🎂<span class="tl"> Okazje</span></button>
+    <button class="tab" data-m="tabela" title="Tabela, wyścig o playoff, loteria draftu, motywacja">📊<span class="tl"> Tabela</span></button>
   </div>
 
   <div id="top" hidden></div>
   <div id="okazje" hidden></div>
+  <div id="tabela" hidden></div>
   <button class="slipbtn" id="slipbtn" aria-haspopup="dialog">🎫 Kupon <b id="slipn">0/5</b></button>
   <aside class="slip" id="slip" hidden aria-label="Kupon">
     <div class="slip-h"><b>🎫 Kupon</b><span class="match" id="slipsub"></span><button class="mclose" id="slipclose" title="Zamknij">✕</button></div>
@@ -1061,15 +1080,17 @@ function renderSortbar(C, sc){
   });
 }
 function render(){
-  const isOk = st.m === "okazje", isTop = st.m === "top" || isOk;
+  const isTab = st.m === "tabela", isOk = st.m === "okazje", isTop = st.m === "top" || isOk || isTab;
   $("#top").hidden = st.m !== "top";
   $("#okazje").hidden = !isOk;
+  $("#tabela").hidden = !isTab;
   $("#filtersw").hidden = isTop;
   $("#listbar").hidden = isTop;
   $("#cards").hidden = isTop || st.view !== "cards";
   $("#more").hidden = true;
   $("#maincard").hidden = isTop || st.view !== "table";
   $("#sortbar").hidden = isTop;
+  if(isTab){ renderTabela(); return; }
   if(isOk){ renderOkazje(); return; }
   if(isTop){ renderTop(); return; }
   const C = cols();
@@ -1340,11 +1361,14 @@ function reasons(r, k){
   const rk = r.m.s.rink;
   if(k === "s" && rk >= 1.04) plus.push(`hala zawyża strzały (+${Math.round((rk - 1) * 100)}%, już w %)`);
   if(fo && fo.alt && !fo.home) plus.push(`rywal gra na wysokości ${fo.alt} m`);
+  const mtO = motT(r.opp), mtM = motT(r.team);
+  if(mtO && (mtO.tag === "tank" || mtO.tag === "elim")) plus.push(`rywal bez szans na playoff (${mtO.tag === "elim" ? "wyeliminowany" : `${mtO.gap} pkt do kreski`}, ${mtO.rem} m. do końca)`);
   if(r.home) plus.push("u siebie");
   if(k !== "s" && r.og && r.og.rel >= 1.06) plus.push(`słabszy bramkarz rywala: ${r.og.name} (${svf(r.og.sv)}, ×${n2(r.og.rel)})`);
   // ---- uwaga
   if(k !== "s" && r.og && r.og.rel <= 0.94) minus.push(`mocny bramkarz rywala: ${r.og.name} (${svf(r.og.sv)}, ×${n2(r.og.rel)})`);
   if(r.inactive) minus.push(r.status);
+  if(mtM && mtM.tag === "rest") minus.push(`drużyna ma pewny playoff, ${mtM.rem} m. do końca – możliwy odpoczynek gwiazd`);
   if(fm && fm.b2b) minus.push(`drużyna gra dzień po dniu (B2B)${fm.km >= 800 ? ` po podróży ${fm.km} km` : ""}`);
   else if(fm && fm.g3in4) minus.push("drużyna: 3. mecz w 4 dni");
   if(fm && fm.trip >= 5) minus.push(`${fm.trip}. mecz z rzędu na wyjeździe`);
@@ -2003,6 +2027,109 @@ function renderRevenge(pool){
     </div>`).join("")}</div>
     <p class="match">„Rewanż” to głośna historia – bukmacherzy i kibice ją znają, więc kurs bywa niższy. Procenty to zwykła prognoza modelu;
       czy przeciw byłej drużynie (zwłaszcza za pierwszym razem) zawodnicy trafiają częściej, sprawdza backtest – sekcja <i>REWANŻ</i>.</p>`;
+}
+
+// ======================= TABELA I MOTYWACJA =======================
+const motT = t => ((M.mot || {}).teams || {})[t] || null;
+const poT = t => ((M.po || {}).teams || {})[t] || null;
+const pct0 = x => Math.round(x * 100) + "%";
+function poDelta(d){
+  if(d == null) return "";
+  const v = Math.round(d * 100);
+  return v === 0 ? `<span class="match">±0</span>` : `<span class="${v > 0 ? "ev-good" : "ev-bad"}">${v > 0 ? "▲" : "▼"}${Math.abs(v)}</span>`;
+}
+function spark(arr){
+  const a = (arr || []).filter(x => x != null);
+  if(a.length < 2) return "";
+  const w = 70, h = 18, n = a.length;
+  const pts = a.map((v, i) => `${(i / (n - 1) * w).toFixed(1)},${(h - v * h).toFixed(1)}`).join(" ");
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="vertical-align:middle"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".8"/></svg>`;
+}
+function poBar(p){
+  return `<span class="pobar"><i style="width:${Math.round(p * 100)}%"></i></span>`;
+}
+const MOT_LAB = {race: "🎯 walczy o playoff", in: "w strefie playoff", safe: "✅ spokojnie w playoff", clinched: "✅ awans zapewniony",
+  rest: "😴 awans pewny – końcówka", out: "poza strefą playoff", tank: "📉 bez szans – ryzyko tankowania", elim: "❌ wyeliminowani"};
+const motTag = t => t ? `<span class="mtag2 ${t.tag}">${MOT_LAB[t.tag] || t.tag}</span>` : "";
+const sgn = n => (n > 0 ? "+" : "") + n;
+function motTeamBox(ab){
+  const t = motT(ab);
+  if(!t) return `<div><h5>${esc(ab)}</h5><p class="match">brak danych</p></div>`;
+  const lot = t.lot ? ` · loteria: ${t.lot}. od końca (${String(t.lot_odds).replace(".", ",")}% w 1. losowaniu)` : "";
+  return `<div><h5>${esc(ab)} ${motTag(t)}</h5><ul>
+    <li>${t.div_pos}. w dywizji ${esc(t.div)} · ${t.conf_pos}. w konferencji ${esc(t.conf)}${!t.in && t.wc_pos ? ` · ${t.wc_pos}. w walce o dziką kartę` : ""}</li>
+    <li>${t.pts} pkt w ${t.gp} m. (${t.w}-${t.l}-${t.otl}) · <b>${t.in ? "nad kreską" : "do kreski"} ${sgn(t.gap)} pkt</b>${t.gih ? ` · mecze w zapasie ${sgn(t.gih)}` : ""} · zostało ${t.rem} m.</li>
+    <li>ostatnie 10: ${esc(t.l10)} · seria ${esc(t.streak || "–")} · bilans bramek ${sgn(t.gd)}${lot}</li>
+    ${poT(ab) ? `<li>szansa na playoff: <b>${pct0(poT(ab).p)}</b> ${poDelta(poT(ab).d1)} · prognoza ${poT(ab).pts} pkt (${poT(ab).lo}–${poT(ab).hi})</li>` : ""}</ul></div>`;
+}
+function seriesLine(gm){
+  const s = gm.series;
+  if(!s) return "";
+  const played = s.games.length;
+  const res = s.games.map(x => `${ddmm(x[0]).slice(0, 5)} ${x[1] ? "" : "@"}${x[2]}:${x[3]}${x[4] !== "REG" ? (x[4] === "OT" ? " pd." : " k.") : ""}`).join(" · ");
+  return `<div class="match" style="margin-top:6px">Sezon ${esc(gm.home)} vs ${esc(gm.away)}: ${played ? `<b>${s.w}-${s.l}-${s.otl}</b> dla ${esc(gm.home)} (${res})` : "pierwszy mecz w sezonie"} · do końca sezonu ${s.left} ${s.left === 1 ? "mecz" : "mecze"} (z dzisiejszym).</div>`;
+}
+function renderTabela(){
+  const box = $("#tabela");
+  if(!M.mot || !M.mot.teams){ box.innerHTML = `<div class="note">Brak danych tabeli w tym raporcie – pojawią się po kolejnym przebiegu automatu.</div>`; return; }
+  const G = M.games.filter(g => !st.game || String(g.id) === st.game).map(g => ({g, m: (M.mot.games || {})[String(g.id)]})).filter(x => x.m);
+  const score = x => { const a = motT(x.m.away), h = motT(x.m.home); return (x.m.four ? 4 : 0) + (x.m.div ? 1 : 0)
+    + [a, h].reduce((s, t) => s + (!t ? 0 : t.tag === "race" ? 2 : t.tag === "rest" || t.tag === "tank" || t.tag === "elim" ? 2 : 0), 0); };
+  G.sort((x, y) => score(y) - score(x));
+  const flags = m => {
+    const f = [];
+    if(m.four) f.push(`<span class="mtag win">🔥 mecz za 4 punkty</span>`);
+    if(m.div) f.push(`<span class="mtag">dywizyjny</span>`); else if(m.conf) f.push(`<span class="mtag">w konferencji</span>`);
+    [m.away, m.home].forEach(t => { const x = motT(t); if(!x) return;
+      if(x.tag === "rest") f.push(`<span class="mtag">😴 ${esc(t)}: możliwy odpoczynek gwiazd</span>`);
+      if(x.tag === "tank" || x.tag === "elim") f.push(`<span class="mtag">📉 ${esc(t)}: bez szans</span>`); });
+    return f.join(" ");
+  };
+  const gameCards = G.map(x => `<div class="fgame"><div class="fh"><b>${esc(x.g.label)} <span class="match">· ${esc(x.g.time)}</span></b><span>${flags(x.m)}</span></div>
+      <div class="mgrid">${motTeamBox(x.m.away)}${motTeamBox(x.m.home)}</div>${seriesLine(x.m)}
+      <div class="match" style="margin-top:4px"><a href="#" class="th2hlink" data-g="${x.g.id}">⚔ H2H drużyn z 20 sezonów</a></div></div>`).join("");
+  const todayTeams = new Set(M.games.flatMap(g => g.label.split(" @ ")));
+  const T = Object.values(M.mot.teams);
+  const confTable = conf => {
+    const L = T.filter(t => t.conf === conf).sort((a, b) => a.conf_pos - b.conf_pos);
+    const place = t => t.in ? (t.div_pos <= 3 ? `${esc(t.div)}${t.div_pos}` : `WC${t.wc_pos}`) : "–";
+    return `<h4 style="margin:14px 0 6px">Konferencja ${esc(conf === "E" ? "Wschodnia" : conf === "W" ? "Zachodnia" : conf)}</h4>
+      <div class="bdwrap"><table class="mtab"><thead><tr><th>#</th><th>Drużyna</th><th>Playoff</th><th>Pkt</th><th>M</th><th>% pkt</th><th>Do kreski</th><th>Zostało</th>${M.po ? "<th>Szansa na playoff</th><th>Zmiana 1 d. / 7 d.</th><th>30 dni</th><th>Wygra dywizję</th><th>Prognoza pkt</th>" : ""}<th>L10</th><th>Sytuacja</th></tr></thead><tbody>
+      ${L.map(t => `<tr class="${todayTeams.has(t.t) ? "today" : ""}"><td>${t.conf_pos}</td><td><b>${esc(t.t)}</b> <span class="match">dyw. ${esc(t.div)}</span></td><td><b class="${t.in ? "ev-good" : "match"}">${place(t)}</b></td><td>${t.pts}</td><td>${t.gp}</td>
+        <td>${(t.pp * 100).toFixed(1).replace(".", ",")}</td><td>${sgn(t.gap)}</td><td>${t.rem}</td>
+        ${M.po ? (() => { const q = poT(t.t); return q ? `<td>${poBar(q.p)}<b class="pobig">${pct0(q.p)}</b></td><td>${poDelta(q.d1)} / ${poDelta(q.d7)}</td><td>${spark(q.trend)}</td><td>${pct0(q.div)}</td><td>${q.pts} <span class="match">(${q.lo}–${q.hi})</span></td>` : "<td></td><td></td><td></td><td></td><td></td>"; })() : ""}
+        <td>${esc(t.l10)}</td><td>${motTag(t)}</td></tr>`).join("")}</tbody></table></div>`;
+  };
+  const confs = [...new Set(T.map(t => t.conf))].sort();
+  const lot = T.filter(t => t.lot).sort((a, b) => a.lot - b.lot);
+  const act = R.filter(r => !r.inactive);
+  const tankUp = act.filter(r => { const t = motT(r.team); if(!t || !["tank", "elim"].includes(t.tag)) return false;
+      const tr = r.toi_trend ?? (r.f10_log && r.f10_log.length >= 6 ? (r.f10_log.slice(0, 5).reduce((s, x) => s + x[7], 0) / 5 - r.f10_log.slice(5).reduce((s, x) => s + x[7], 0) / r.f10_log.slice(5).length) : 0);
+      return tr >= 1 || (r.pp && r.pp.st === "up"); }).sort((a, b) => b.m.p.p1 - a.m.p.p1).slice(0, 8);
+  const restStars = act.filter(r => (motT(r.team) || {}).tag === "rest").sort((a, b) => b.m.p.p1 - a.m.p.p1).slice(0, 8);
+  const vsTank = act.filter(r => ["tank", "elim"].includes((motT(r.opp) || {}).tag)).sort((a, b) => b.m.p.p1 - a.m.p.p1).slice(0, 8);
+  const plist = (L, empty) => L.length ? `<div class="tbox">${L.map(r => `<div class="rvrow">${avatar(r, 34)}<div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="pos">${esc(r.pos)}</span> ${motTag(motT(r.team))}
+      <small>${esc(r.team)} ${r.home ? "vs" : "@"} ${esc(r.opp)} · ${esc(r.time)} · TOI ${n2(r.toi || 0, 1)} min${r.pp && r.pp.st ? ` · ${esc(PP_LAB[r.pp.st] || "")}` : ""}</small></div>
+      <div class="rvp"><div><small>Punkt</small><b>${pc(r.m.p.p1)}</b></div>${slipBtn(r, "p", true)}</div></div>`).join("")}</div>` : `<p class="match">${empty}</p>`;
+  box.innerHTML = `
+    <div class="note"><b>Tabela i motywacja.</b> Sytuacja drużyn przed dzisiejszymi meczami (tabela NHL). Kreska playoff = 3 najlepsze w każdej dywizji + 2 dzikie karty w konferencji.
+      W grudniu to głównie tło – wyścig, tankowanie i oszczędzanie gwiazd liczą się od lutego–marca. Procenty modelu tego nie zmieniają; czy powinny, sprawdza backtest – sekcja <i>MOTYWACJA</i>.</div>
+    <h3 class="sec">🏒 Mecze dnia – stawka <span class="match">– najważniejsze na górze: mecz za 4 punkty, dywizja, wyścig, tankowanie, odpoczynek</span></h3>
+    ${G.length ? `<div class="tbox">${gameCards}</div>` : `<p class="match">Brak meczów.</p>`}
+    <h3 class="sec">📈 Wyścig o playoff i szanse na awans <span class="match">– playoff: 3 najlepsze w dywizji (np. A1) + 2 dzikie karty (WC1, WC2); podświetlone drużyny grają dziś</span></h3>
+    ${M.po ? `<p class="match">Szanse liczone przy każdym raporcie: ${M.po.sims.toLocaleString("pl-PL")} symulacji pozostałych ${M.po.games_left} meczów sezonu (siła drużyn z bilansu bramek i punktów, przewaga lodowiska, dogrywki). „Zmiana” = różnica w punktach procentowych względem poprzedniego dnia i tygodnia.</p>` : ""}
+    ${confs.map(confTable).join("")}
+    <h3 class="sec">🎲 Loteria draftu <span class="match">– 16 drużyn spoza playoff od najgorszej (procent punktów)</span></h3>
+    <div class="bdwrap"><table class="mtab"><thead><tr><th>Od końca</th><th>Drużyna</th><th>% pkt</th><th>Pkt</th><th>Zostało</th><th>Szansa w 1. losowaniu</th><th>Sytuacja</th></tr></thead><tbody>
+      ${lot.map(t => `<tr class="${todayTeams.has(t.t) ? "today" : ""}"><td>${t.lot}</td><td><b>${esc(t.t)}</b></td><td>${(t.pp * 100).toFixed(1).replace(".", ",")}</td><td>${t.pts}</td><td>${t.rem}</td><td>${String(t.lot_odds).replace(".", ",")}%</td><td>${motTag(t)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="match">W NHL losuje się tylko 1. i 2. wybór, drużyna może awansować najwyżej o 10 miejsc, a wygrać loterię najwyżej 2 razy w 5 lat – ostatnie miejsce daje mniej niż w NBA, więc „tankowanie” to raczej wyprzedaż weteranów przed oknem transferowym niż celowe przegrywanie zawodników.</p>
+    <h3 class="sec">🧭 Zawodnicy – kąty z tabeli</h3>
+    <h4 style="margin:6px 0">Drużyny bez szans: rosnące minuty albo awans do PP1 <span class="match">– po wyprzedaży weteranów młodsi dostają więcej gry</span></h4>
+    ${plist(tankUp, "Brak – żadna drużyna nie jest jeszcze „bez szans” (pojawia się, gdy do końca zostaje ≤ 30 meczów i 8+ pkt straty do kreski).")}
+    <h4 style="margin:12px 0 6px">Pewny playoff w końcówce: ryzyko odpoczynku gwiazd <span class="match">– sprawdź skład przed meczem</span></h4>
+    ${plist(restStars, "Nikt – żadna drużyna nie ma jeszcze zapewnionego awansu w końcówce sezonu.")}
+    <h4 style="margin:12px 0 6px">Przeciw drużynom bez szans</h4>
+    ${plist(vsTank, "Dziś nikt nie gra przeciw drużynie bez szans na playoff.")}`;
 }
 
 function renderOkazje(){
