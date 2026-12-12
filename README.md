@@ -183,6 +183,16 @@ W Typach dnia jest sekcja **„Zmęczenie i terminarz”** z obiema drużynami o
 
 Procenty modelu tego nie uwzględniają. Ile to zmienia, sprawdza backtest w sekcji *ZMĘCZENIE*: drużyna B2B, 3 w 4 dni, rywal B2B i kombinacje. Jeśli efekt wyjdzie wyraźny, można go dodać do modelu jako poprawkę.
 
+## Hala i wysokość 🏟️ ⛰️
+
+**Efekt hali na strzały (jest już w modelu).** Strzały celne liczą ręcznie statystycy w każdej hali i w jednych wpisuje się ich więcej, w innych mniej. Dla każdej hali porównujemy łączną liczbę strzałów w meczach gospodarza u siebie i na wyjeździe, z 3 ostatnich sezonów i bieżącego. Wynik normalizujemy do średniej ligi i przy małej próbie ściągamy do 1,00. Dane pochodzą z wyników dnia w API NHL (`rink.py`).
+
+Szansa na strzały zawodnika jest poprawiona o halę dzisiejszego meczu względem hal, w których zwykle gra. Na gole i punkty ta poprawka nie wpływa, bo to różnica w liczeniu strzałów, a nie w grze. W backteście bierzemy tylko sezony sprzed danego dnia, więc model nie zagląda w przyszłość.
+
+**Wysokość.** Denver (COL, 1609 m) i Salt Lake City (UTA, 1288 m): goście grają w rzadszym powietrzu. Pokazujemy to w opisie zmęczenia, odznaką ⛰️ i jako argument w Typach dnia. Nie zmienia to procentów.
+
+W Typach dnia jest sekcja **„Hala i wysokość”** z najmocniejszymi typami na 3+ SOG w halach, które liczą strzały hojnie. Backtest ma sekcje *WYSOKOŚĆ* i *EFEKT HALI*, która sprawdza, czy poprawka hali trafia.
+
 ## Kupon (maks. 5 typów) i rozliczanie
 
 Na karcie zawodnika, w Typach dnia i w oknie zawodnika jest przycisk **＋ do kuponu**. Kupon (przycisk 🎫 u góry) mieści 5 typów na dany raport i zapamiętuje się w twojej przeglądarce przez 7 dni. Przy każdym typie możesz wpisać kurs, a strona policzy EV.

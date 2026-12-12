@@ -1334,6 +1334,9 @@ function reasons(r, k){
   if(fo && fo.b2b) plus.push(`rywal gra dzień po dniu (B2B)${fm && !fm.b2b ? " – Twoja drużyna wypoczęta" : ""}`);
   else if(fo && fo.g3in4) plus.push("rywal: 3. mecz w 4 dni");
   if(fo && ((fo.km || 0) >= 1500 || Math.abs(fo.tz || 0) >= 2)) plus.push(`rywal po podróży (${fo.km ?? "?"} km${fo.tz ? `, ${fo.tz > 0 ? "+" : ""}${fo.tz} h strefy` : ""})`);
+  const rk = r.m.s.rink;
+  if(k === "s" && rk >= 1.04) plus.push(`hala zawyża strzały (+${Math.round((rk - 1) * 100)}%, już w %)`);
+  if(fo && fo.alt && !fo.home) plus.push(`rywal gra na wysokości ${fo.alt} m`);
   if(r.home) plus.push("u siebie");
   if(k !== "s" && r.og && r.og.rel >= 1.06) plus.push(`słabszy bramkarz rywala: ${r.og.name} (${svf(r.og.sv)}, ×${n2(r.og.rel)})`);
   // ---- uwaga
@@ -1342,6 +1345,8 @@ function reasons(r, k){
   if(fm && fm.b2b) minus.push(`drużyna gra dzień po dniu (B2B)${fm.km >= 800 ? ` po podróży ${fm.km} km` : ""}`);
   else if(fm && fm.g3in4) minus.push("drużyna: 3. mecz w 4 dni");
   if(fm && fm.trip >= 5) minus.push(`${fm.trip}. mecz z rzędu na wyjeździe`);
+  if(k === "s" && rk && rk <= 0.96) minus.push(`hala zaniża strzały (−${Math.round((1 - rk) * 100)}%, już w %)`);
+  if(fm && fm.alt && !fm.home) minus.push(`gra na wysokości ${fm.alt} m (${fm.alt > 1500 ? "Denver" : "Salt Lake City"})`);
   if(r.retOn) minus.push(`pierwszy mecz po ${r.ret.missed} m. przerwy – minuty i forma mogą być ograniczone`);
   if(k !== "s" && r.pp && r.pp.st === "down") minus.push(`wypadł z 1. przewagi (0 z 2 ost. m. w PP1)`);
   if(t && t.diff <= -1.5) minus.push(`obcięte minuty (${n2(t.diff,1)} min) – możliwa utrata roli`);
@@ -1796,6 +1801,7 @@ function fatBadge(r){
   const m = fatOf(r.team), o = fatOf(r.opp);
   if(m && m.b2b) return `<span class="ftb" title="${esc(fatText(r.team, m).join(" · "))}">😮‍💨 B2B</span>`;
   if(m && m.g3in4) return `<span class="ftb" title="${esc(fatText(r.team, m).join(" · "))}">😮‍💨 3 w 4 dni</span>`;
+  if(m && m.alt && !m.home) return `<span class="ftb" title="Mecz na wysokości ${m.alt} m n.p.m. – goście grają w rzadszym powietrzu">⛰️ ${m.alt} m</span>`;
   if(o && o.b2b) return `<span class="ftb opp" title="${esc(fatText(r.opp, o).join(" · "))}">rywal B2B</span>`;
   return "";
 }
@@ -1812,6 +1818,7 @@ function fatItems(f){
   if(f.trip) L.push([`${f.trip}. mecz z rzędu na wyjeździe`, f.trip >= 5 ? "bad" : ""]);
   if(f.after_trip >= 3) L.push([`pierwszy mecz u siebie po ${f.after_trip} meczach wyjazdowych`, ""]);
   if(f.early) L.push([`wczesny start: ${f.local} czasu lokalnego`, ""]);
+  if(f.alt) L.push([f.home ? `gra u siebie na wysokości ${f.alt} m – atut` : `gra na wysokości ${f.alt} m n.p.m. – rzadsze powietrze`, f.home ? "good" : "bad"]);
   return L;
 }
 function fatText(t, f){ return fatItems(f).map(x => x[0]); }
@@ -1819,13 +1826,20 @@ function fatList(t, f){
   if(!f) return `<p class="match">brak danych</p>`;
   return `<ul>${fatItems(f).map(x => `<li class="${x[1]}">${esc(x[0])}</li>`).join("")}</ul>`;
 }
-function fatScore(f){ return !f ? 0 : (f.b2b ? 2 : 0) + (f.g3in4 ? 1 : 0) + ((f.km || 0) >= 1500 ? 1 : 0) + (Math.abs(f.tz || 0) >= 2 ? 1 : 0) + (f.trip >= 5 ? 1 : 0); }
+function fatScore(f){ return !f ? 0 : (f.alt && !f.home ? 1 : 0) + (f.b2b ? 2 : 0) + (f.g3in4 ? 1 : 0) + ((f.km || 0) >= 1500 ? 1 : 0) + (Math.abs(f.tz || 0) >= 2 ? 1 : 0) + (f.trip >= 5 ? 1 : 0); }
+function rinkLine(r){
+  const arena = r.home ? r.team : r.opp, f = (M.rink || {})[arena], adj = r.m.s.rink;
+  if(!f) return "";
+  const d = Math.round((f - 1) * 100);
+  return `<div class="match" style="margin-top:8px">🏟️ Hala ${esc(arena)}: statystycy liczą tu ${d === 0 ? "strzały jak średnia ligi" : `o ${Math.abs(d)}% ${d > 0 ? "więcej" : "mniej"} strzałów niż średnio`}.
+    Szansa na strzały zawodnika ${adj && Math.abs(adj - 1) >= 0.005 ? `jest już poprawiona ×${n2(adj, 2)}` : "praktycznie bez zmiany"} (względem hal, w których zwykle gra).</div>`;
+}
 function fatBlock(r){
   const m = fatOf(r.team), o = fatOf(r.opp);
-  if(!m && !o) return "";
+  if(!m && !o) return (M.rink ? `<div class="occ"><h4>🏟️ Hala</h4>${rinkLine(r)}</div>` : "");
   return `<div class="occ"><h4>😮‍💨 Zmęczenie i terminarz</h4><div class="fgrid">
     <div><h5>${esc(r.team)}${m && m.local ? ` <span class="match">· start ${esc(m.local)} lokalnie</span>` : ""}</h5>${fatList(r.team, m)}</div>
-    <div><h5>${esc(r.opp)}</h5>${fatList(r.opp, o)}</div></div></div>`;
+    <div><h5>${esc(r.opp)}</h5>${fatList(r.opp, o)}</div></div>${rinkLine(r)}</div>`;
 }
 function mmss(sec){ sec = Math.round(sec || 0); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
 function pct1(x){ return (x * 100).toFixed(1).replace(".", ",") + "%"; }
@@ -2140,6 +2154,27 @@ function renderTop(){
         }).join("")}</div>
         <p class="match">Drużyna w drugim meczu dzień po dniu zwykle traci więcej goli, a często broni jej bramkarz rezerwowy – sprawdź obsadę w pasku „Bramkarze”.
           Procenty modelu tego nie uwzględniają; ile to naprawdę zmienia, sprawdza backtest – sekcja <i>ZMĘCZENIE</i>.</p>`;
+    })()}
+
+    ${(() => {
+      if(!M.rink) return "";
+      const L = M.games.filter(g => !st.game || String(g.id) === st.game).map(g => {
+        const [a, h] = g.label.split(" @ ");
+        return {g, a, h, f: M.rink[h], alt: (fatOf(h) || {}).alt};
+      }).filter(x => x.f && (Math.abs(x.f - 1) >= 0.03 || x.alt)).sort((x, y) => Math.abs(y.f - 1) - Math.abs(x.f - 1));
+      if(!L.length) return "";
+      const best = g => active.filter(r => String(r.gameId) === String(g.id)).sort((a, b) => b.m.s.p3 - a.m.s.p3).slice(0, 3);
+      return `<h3 class="sec">🏟️ Hala i wysokość <span class="match">– gdzie statystycy liczą więcej/mniej strzałów niż średnio (z 3 ostatnich sezonów) i mecze na wysokości</span></h3>
+        <div class="tbox">${L.map(x => {
+          const d = Math.round((x.f - 1) * 100);
+          return `<div class="fgame"><div class="fh"><b>${esc(x.g.label)} <span class="match">· hala ${esc(x.h)} · ${esc(x.g.time)}</span></b>
+              <span class="mtag ${d > 0 ? "win" : ""}">SOG ${d > 0 ? "+" : ""}${d}%</span></div>
+            <div class="match">${d >= 3 ? "Strzały liczone hojnie – linie bukmacherów na SOG zwykle tego nie uwzględniają." : d <= -3 ? "Strzały liczone skąpo – ostrożnie z „over” na strzały." : "Liczenie strzałów bez wyraźnych odchyleń."}
+              ${x.alt ? ` Hala na wysokości ${x.alt} m – goście (${esc(x.a)}) grają w rzadszym powietrzu, zwykle słabną w 3. tercji.` : ""}</div>
+            ${d >= 3 ? `<div class="match" style="margin-top:4px">Najwyższe szanse 3+ SOG w tym meczu (z poprawką hali): ${best(x.g).map(r => `<a href="#" class="plink" data-id="${r.id}">${esc(r.name)}</a> ${pc(r.m.s.p3)}`).join(" · ")}</div>` : ""}
+          </div>`;
+        }).join("")}</div>
+        <p class="match">Poprawka hali jest już w procentach na strzały (tylko strzały – na gole nie wpływa). Liczona względem hal, w których zawodnik zwykle gra. Czy działa, pokaże backtest – sekcja <i>EFEKT HALI</i>; wysokość – sekcja <i>WYSOKOŚĆ</i>.</p>`;
     })()}
 
     ${(() => {

@@ -16,6 +16,8 @@ from places import km
 
 API = "https://api-web.nhle.com/v1"
 LONG_TRAVEL_KM = 1500
+# hale wysoko nad poziomem morza (m n.p.m.) – goście grają w rzadszym powietrzu
+ALTITUDE = {"COL": 1609, "UTA": 1288}
 EARLY_HOUR = 15             # mecz przed 15:00 czasu lokalnego = „poranny/popołudniowy”
 
 
@@ -85,6 +87,7 @@ def context(sched, team: str, day: dt.date):
         "trip": (streak + 1) if not home else 0,          # n-ty mecz wyjazdu (dziś na wyjeździe)
         "after_trip": streak if home else 0,               # pierwszy mecz u siebie po n meczach wyjazdowych
         "local": local, "early": bool(local and int(local[:2]) < EARLY_HOUR),
+        "alt": ALTITUDE.get(arena),                        # wysokość hali (gość: utrudnienie, gospodarz: atut)
     }
 
 
@@ -99,6 +102,13 @@ def for_games(http, games, day: dt.date, season: int, live: bool):
             except Exception:
                 out[t] = None
     return out
+
+
+def alt_code(c):
+    """Do backtestu: 2 = gość na wysokości, 1 = gospodarz na wysokości, 0 = poziom morza."""
+    if not c or not c.get("alt"):
+        return 0.0
+    return 1.0 if c["home"] else 2.0
 
 
 def code(c):

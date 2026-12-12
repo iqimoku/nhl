@@ -39,6 +39,7 @@ import special
 import places
 import pp as pp_mod
 import fatigue
+import rink as rink_mod
 
 try:
     import requests
@@ -578,6 +579,11 @@ def build_row(pl, game, games, as_of, team_dates, factors, season, gk=None):
         ret = {"missed": missed if cur else len(team_dates.get(team, ())), "last": last_any,
                "season": bool(cur)}
 
+    # efekt hali na liczenie strzałów (tylko rynek strzałów; na gole nie – to sposób liczenia, nie gra)
+    rink_adj = rink_mod.adjust(RINK, home_team, team)
+    proj["s"]["lam"] *= rink_adj
+    proj["s"]["lam_ng"] *= rink_adj
+
     m = {}
     for k in MARKETS:
         lam_raw = proj[k]["lam"]
@@ -586,6 +592,7 @@ def build_row(pl, game, games, as_of, team_dates, factors, season, gk=None):
              "r60": round(proj[k]["r60"], 2), "h2h_f": round(proj[k]["h2h_f"], 3),
              "opp_f": round(proj[k]["opp_f"], 3), "opp_ng": round(proj[k]["opp_ng"], 4)}
         if k == "s":
+            e["rink"] = round(rink_adj, 3)
             r_nb = CALIB["s"].get("r") if CALIB and "s" in CALIB else None
             for t in (1, 2, 3, 4, 5):
                 e[f"p{t}"] = round(calib.nb_ge(lam, r_nb, t) if r_nb else pois_ge(lam, t), 4)
@@ -744,7 +751,14 @@ def analyse_day(http: Http, day: dt.date, workers: int, historical_rosters=False
                 if not quiet:
                     print(f"  ! H2H drużyn {g['id']}: {e}", file=sys.stderr)
 
-    global LAST_FAT
+    global LAST_FAT, RINK
+    try:
+        # bieżący sezon doliczamy tylko w raporcie dnia; w backteście wyłącznie sezony wcześniejsze
+        RINK = rink_mod.factors(http, season, day, include_current=season >= live)
+    except Exception as e:
+        RINK = {}
+        if not quiet:
+            print(f"  ! efekt hali: {e}", file=sys.stderr)
     try:
         LAST_FAT = fatigue.for_games(http, games, day, season, season >= live)
     except Exception as e:
@@ -756,6 +770,7 @@ def analyse_day(http: Http, day: dt.date, workers: int, historical_rosters=False
     for r in rows:
         r["fat"] = fatigue.code(LAST_FAT.get(r["team"]))        # do backtestu: zmęczenie drużyny zawodnika
         r["fat_o"] = fatigue.code(LAST_FAT.get(r["opp"]))      # … i rywala
+        r["alt"] = fatigue.alt_code(LAST_FAT.get(r["team"]))   # wysokość hali (gość / gospodarz)
     return rows, games, logs
 
 
@@ -825,6 +840,7 @@ def write_csv(rows, path: Path):
 
 
 LAST_BNEXT = None   # nadchodzące urodziny (special.upcoming) – do strony
+RINK = {}           # efekt hali na SOG (rink.factors) – liczony w analyse_day
 LAST_FAT = {}       # zmęczenie i terminarz drużyn dnia (fatigue.for_games) – do strony
 LAST_PPT = None     # skuteczność przewag / osłabień drużyn (pp.enrich) – do strony
 
@@ -848,6 +864,7 @@ def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, c
         "bnext": LAST_BNEXT,
         "ppt": LAST_PPT,
         "fat": LAST_FAT or None,
+        "rink": RINK or None,
         "goalies": {t: v for t, v in LAST_GOALIES.items() if v},
         "th2h": {str(k): v for k, v in LAST_TEAM_H2H.items()},
         "th2h_from": season_label(season_minus(season, TEAM_H2H_SEASONS - 1)),
@@ -972,7 +989,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     import numpy as np
     global CALIB
     saved, CALIB = CALIB, None
-    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "bd", "rv", "hto", "fat", "fat_o")}
+    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "bd", "rv", "hto", "fat", "fat_o", "alt", "rink")}
     names = []
     day = start
     try:
@@ -1001,6 +1018,8 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
                 cols["hto"].append(0.0 if not ht else 2.0 if ht["level"] == "home" else 1.0)
                 cols["fat"].append(r.get("fat", 0.0))
                 cols["fat_o"].append(r.get("fat_o", 0.0))
+                cols["alt"].append(r.get("alt", 0.0))
+                cols["rink"].append(r["m"]["s"].get("rink", 1.0))
                 names.append((r["name"], r["team"], r["opp"]))
             print(f"  {day}: {len(games)} meczów, {n_day} zawodników ocenionych", flush=True)
             day += dt.timedelta(days=1)
@@ -1046,6 +1065,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     report_revenge(D, P)
     report_hometown(D, P)
     report_fatigue(D, P)
+    report_altitude_rink(D, P)
 
     path = out_dir / f"backtest_{start}_{end}.csv"
     with path.open("w", newline="", encoding="utf-8-sig") as f:
@@ -1119,6 +1139,17 @@ def report_fatigue(D, P):
     _flag_table(P, [("jego drużyna B2B", f == 2), ("jego drużyna 3 w 4 dni", f == 1), ("jego drużyna wypoczęta", f == 0),
                     ("rywal B2B", o == 2), ("rywal B2B, jego drużyna nie", (o == 2) & (f == 0)),
                     ("jego B2B, rywal wypoczęty", (f == 2) & (o == 0))])
+
+
+def report_altitude_rink(D, P):
+    a, rk = D["alt"], D["rink"]
+    print("\n=== WYSOKOŚĆ – MECZE W DENVER (COL) I SALT LAKE CITY (UTA) ===")
+    print("Wskaźnik = faktycznie / prognoza modelu. < 1 dla gości = wysokość im szkodzi bardziej, niż model zakłada.")
+    _flag_table(P, [("gość na wysokości", a == 2), ("gospodarz na wysokości", a == 1), ("pozostałe mecze", a == 0)])
+    print("\n=== EFEKT HALI NA STRZAŁY (już w modelu) – czy poprawka trafia? ===")
+    print("Jeśli poprawka działa, wskaźnik dla rynku strzałów jest ~1,00 we wszystkich grupach (bez niej hale 'zawyżające' miałyby > 1).")
+    _flag_table(P, [("hala zawyża SOG (≥ +4%)", rk >= 1.04), ("hala neutralna", (rk > 0.96) & (rk < 1.04)),
+                    ("hala zaniża SOG (≤ −4%)", rk <= 0.96)])
 
 
 def report_hometown(D, P):

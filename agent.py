@@ -51,6 +51,7 @@ Zasady:
   („należy mu się” nie działa); 13+ meczów bez punktu = zawodnik punktuje RZADZIEJ niż model zakłada (utrata roli);
   „pech na strzałach” jest już uwzględniony w modelu; H2H z kilku meczów to głównie szum; gorąca ręka daje najwyżej
   niewielki efekt.
+- Hala: poprawka liczenia strzałów jest już w szansie (nie dodawaj jej drugi raz). Wysokość (alt, Denver/Salt Lake City) – dla gości minus.
 - Zmęczenie: mecz dzień po dniu (b2b), 3 mecze w 4 dni (g3in4), długa podróż (km, tz) – u rywala to plus, u własnej drużyny minus; przy B2B rywala sprawdź, czy nie gra rezerwowy bramkarz.
 - Rola w przewagach (PP1, awans/spadek, minuty w przewadze) i słabe osłabienia rywala to realny czynnik – bierz je pod uwagę.
 - Urodziny, mecz przeciw byłej drużynie („rewanż”), mecz w rodzinnych stronach i jubileusze to ciekawostka: nie zmieniają szansy (rynek raczej obniża przez nie kurs); możesz o nich wspomnieć jednym zdaniem.
@@ -150,6 +151,7 @@ def facts(r, k, p, meta):
         "rodzinne_strony": ({"miasto": r["htown"]["city"], "km": r["htown"]["km"],
                              "w_tej_hali_jako_gosc": {k: (r["htown"].get("hist") or {}).get(k) for k in ("gp", "g", "a", "hp")}}
                             if r.get("htown") else None),
+        "poprawka_hali_na_strzaly": r["m"]["s"].get("rink") if k == "s" else None,
         "zmeczenie_druzyny": (meta.get("fat") or {}).get(r["team"]),
         "zmeczenie_rywala": (meta.get("fat") or {}).get(r["opp"]),
         "jubileusz_w_zasiegu": [m["label"] + (f" (brakuje {m['need']})" if m.get("need") else "") for m in r.get("ms") or []] or None,
