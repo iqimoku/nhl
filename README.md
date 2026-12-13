@@ -234,6 +234,21 @@ Dane pochodzą z API statystyk NHL (`stars.py`): sezon, suma kariery i bramkarze
 
 Rekordy są wpisane na stałe w `stars.py` (stan na koniec sezonu 2025/26). Jeśli ktoś pobije rekord, trzeba go tam zaktualizować.
 
+## Totale 📈 (osobna zakładka, z kalibracją)
+
+Dla każdego meczu liczymy średnią prognozę i szanse ponad/poniżej na typowe linie (`totals.py`):
+- **gole w meczu** (5,5 i 6,5),
+- **gole w 1. tercji** (1,5),
+- **gole każdej drużyny** (2,5 i 3,5),
+- **strzały celne każdej drużyny** (linia najbliższa średniej i ±2),
+- **obrony bramkarza** każdej drużyny, z nazwiskiem przewidywanego bramkarza.
+
+**Jak liczymy.** Bierzemy sumę surowych prognoz 18 zawodników drużyny z najdłuższym przewidywanym czasem gry. Są w niej już bramkarz i obrona rywala, przewagi, poprawka hali na strzały itd. Obrony bramkarza to strzały rywala minus gole rywala. Rozkład jest ujemny dwumianowy.
+
+**Kalibracja.** Backtest dopasowuje dla każdego rynku średnią = a · m · (x / x̄)^b i rozrzut r na 4 sezonach. Zapisuje to w `calibration.json` w sekcji `totals`. W wynikach backtestu sekcja *TOTALE* pokazuje test na najnowszych 25% okresu: Brier skill względem stałej średniej ligi dla każdej linii oraz kalibrację w koszykach. **Dopóki backtest nie zostanie uruchomiony, zakładka działa w trybie wstępnym:** skala jest dopasowana do średnich ligi, więc liczby traktuj orientacyjnie.
+
+**W zakładce** przy każdej linii widać szansę ponad i poniżej z kursem fair i przyciskami do kuponu. Jest też **kalkulator „Własna linia”**: wybierasz rynek, wpisujesz linię bukmachera i kursy, a strona liczy szansę i EV. Typy z totali **rozliczają się automatycznie** na zielono i czerwono z wyników meczów (gole, strzały, 1. tercja). Gole liczymy razem z dogrywką i karnymi, jak u większości bukmacherów.
+
 ## Kupon (maks. 5 typów) i rozliczanie
 
 Na karcie zawodnika, w Typach dnia i w oknie zawodnika jest przycisk **＋ do kuponu**. Kupon (przycisk 🎫 u góry) mieści 5 typów na dany raport i zapamiętuje się w twojej przeglądarce przez 7 dni. Przy każdym typie możesz wpisać kurs, a strona policzy EV.

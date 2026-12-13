@@ -44,6 +44,7 @@ import motivation
 import playoff_sim
 import history as history_mod
 import stars as stars_mod
+import totals as totals_mod
 
 try:
     import requests
@@ -242,6 +243,11 @@ def game_results(http: Http, day: dt.date):
                     goals, assists = safe_int(p.get("goals")) or 0, safe_int(p.get("assists")) or 0
                     sog = safe_int(p.get("sog") if p.get("sog") is not None else p.get("shots")) or 0
                     out["players"][str(pid)] = [goals, assists, goals + assists, sog]
+    # totale meczów (gole, strzały, 1. tercja) – do rozliczania typów z zakładki Totale
+    try:
+        out["tot"] = {gid: v for gid, v in totals_mod.actuals(http, day, ttl=0.5).items() if v["final"]}
+    except Exception:
+        pass
     return out
 
 
@@ -853,6 +859,7 @@ def write_csv(rows, path: Path):
 
 
 LAST_BNEXT = None   # nadchodzące urodziny (special.upcoming) – do strony
+LAST_TOT = None     # totale (totals.build) – do strony
 LAST_STARS = None   # gwiazdy, rekordy, wyścigi o trofea (stars.build) – do strony
 LAST_HIST = None    # historia klubów i jubileusze (history.for_teams) – do strony
 LAST_PO = None      # szanse na playoff (playoff_sim.run) – do strony
@@ -886,6 +893,7 @@ def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, c
         "po": LAST_PO,
         "hist": LAST_HIST,
         "stars": LAST_STARS,
+        "tot": LAST_TOT,
         "goalies": {t: v for t, v in LAST_GOALIES.items() if v},
         "th2h": {str(k): v for k, v in LAST_TEAM_H2H.items()},
         "th2h_from": season_label(season_minus(season, TEAM_H2H_SEASONS - 1)),
@@ -1012,10 +1020,20 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     saved, CALIB = CALIB, None
     cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "bd", "rv", "hto", "fat", "fat_o", "alt", "rink", "mot", "mot_o")}
     names = []
+    TT = []                                       # totale: (data, rodzina, prognoza surowa, wynik)
     day = start
     try:
         while day <= end:
             rows, games, logs = analyse_day(http, day, workers, historical_rosters=True, quiet=True)
+            try:
+                act = totals_mod.actuals(http, day)
+                for g in games:
+                    a_ = act.get(str(g["id"]))
+                    f_ = totals_mod.features(rows, g["homeTeam"]["abbrev"], g["awayTeam"]["abbrev"])
+                    if a_ and a_["final"] and f_:
+                        TT += [(day.isoformat(), fam, x, y) for fam, x, y in totals_mod.observed(f_, a_)]
+            except Exception as e:
+                print(f"  ! totale {day}: {e}", file=sys.stderr)
             n_day = 0
             for r in rows:
                 actual = next((g for g in logs.get(r["id"], []) if g["date"] == day.isoformat()
@@ -1071,10 +1089,13 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
 
     print(f"\nUczę ostateczną kalibrację na wszystkich {n} występach...")
     cal = calib.fit_all(D)
+    if TT:
+        cal["totals"] = totals_mod.fit_all(TT)
+        print("Totale: " + ", ".join(f"{k}: a={v['a']}, b={v['b']}, r={v['r']} (n={v['n']})" for k, v in cal["totals"].items()))
     cal["_info"] = {"od": str(start), "do": str(end), "n": n,
                     "utworzono": dt.datetime.now(TZ_PL).strftime("%Y-%m-%d %H:%M")}
     print("Parametry: " + ", ".join(
-        f"{k}: a={v['a']}, b={v['b']}" + (f", r={v['r']}" if "r" in v else "") for k, v in cal.items() if k != "_info"))
+        f"{k}: a={v['a']}, b={v['b']}" + (f", r={v['r']}" if "r" in v else "") for k, v in cal.items() if k not in ("_info", "totals")))
     if save_calib:
         calib.save(cal, base)
         print(f"Zapisano {base / calib.FILE_NAME} – raport dzienny będzie z niej korzystał.")
@@ -1090,6 +1111,8 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     report_fatigue(D, P)
     report_altitude_rink(D, P)
     report_motivation(D, P)
+    if TT:
+        totals_mod.report(TT, cut)
 
     path = out_dir / f"backtest_{start}_{end}.csv"
     with path.open("w", newline="", encoding="utf-8-sig") as f:
@@ -1326,7 +1349,12 @@ def main(argv=None):
         LAST_BNEXT = special.upcoming(http, day, get_schedule, get_roster, season_of(dt.date.today()), a.workers)
     except Exception as e:  # urodziny i jubileusze nie mogą zablokować raportu
         print(f"  ! Okazje (urodziny/jubileusze) pominięte: {e}", file=sys.stderr)
-    global LAST_PO, LAST_HIST, LAST_STARS
+    global LAST_PO, LAST_HIST, LAST_STARS, LAST_TOT
+    try:
+        LAST_TOT = totals_mod.build(rows, games, (CALIB or {}).get("totals"))
+        LAST_TOT = {"games": LAST_TOT, "calibrated": bool((CALIB or {}).get("totals"))}
+    except Exception as e:
+        print(f"  ! totale pominięte: {e}", file=sys.stderr)
     try:
         if season_of(day) >= season_of(dt.date.today()):
             LAST_PO = playoff_sim.run(http, day, season_of(day), (site / "playoff_odds.json") if site else None)
