@@ -13,7 +13,9 @@ import datetime as dt
 import fatigue
 
 API = "https://api-web.nhle.com/v1"
-GAMES = 82
+def games_in_season(season: int) -> int:
+    """Liczba meczów sezonu zasadniczego: od 2026/27 liga gra 84 mecze, wcześniej 82."""
+    return 84 if season >= 20262027 else 82
 RACE_PTS = 4                 # „w wyścigu”: do tylu punktów od kreski playoff
 SAFE_PTS = 10                # „spokojnie w playoff”
 OUT_PTS = 8                  # „poza” (ryzyko tankowania – gdy zostało niewiele meczów)
@@ -56,7 +58,7 @@ def _key(t):
     return (-t["pts"], t["gp"], -t["rw"])
 
 
-def table_context(rows):
+def table_context(rows, total_games: int = 84):
     """{drużyna: kontekst} + linie playoff konferencji."""
     ctx = {}
     lines = {}
@@ -85,7 +87,7 @@ def table_context(rows):
             ref = first_out if r["in"] else last_in
             r["gap"] = (r["pts"] - ref["pts"]) if ref else 0
             r["gih"] = (ref["gp"] - r["gp"]) if ref else 0          # mecze zaległe względem drużyny odniesienia
-            r["rem"] = max(0, GAMES - r["gp"])
+            r["rem"] = max(0, total_games - r["gp"])
             ctx[r["t"]] = r
     # loteria: drużyny spoza playoff od najgorszej (procent punktów)
     non = sorted([r for r in rows if not r.get("in")], key=lambda r: (r["pp"], r["pts"]))
@@ -148,14 +150,16 @@ def for_games(http, games, day: dt.date, season: int, live: bool):
     rows = standings(http, day, live)
     if not rows:
         return None
-    ctx, lines = table_context(rows)
+    ctx, lines = table_context(rows, games_in_season(season))
     out_games = {}
     for g in games:
         a, h = g["awayTeam"]["abbrev"], g["homeTeam"]["abbrev"]
         A, H = ctx.get(a), ctx.get(h)
+        event = None
         try:
             sched = fatigue.team_schedule(http, h, season, live)
             ser = season_series(sched, h, a, day)
+            event = next((x.get("event") for x in sched if x["date"] == day.isoformat() and x["away"] == a), None)
         except Exception:
             ser = None
         four = bool(A and H and A["conf"] == H["conf"] and abs(A["gap"]) <= RACE_PTS + 2 and abs(H["gap"]) <= RACE_PTS + 2
@@ -164,6 +168,7 @@ def for_games(http, games, day: dt.date, season: int, live: bool):
             "away": a, "home": h,
             "div": bool(A and H and A["div"] == H["div"]), "conf": bool(A and H and A["conf"] == H["conf"]),
             "four": four, "series": ser,            # bilans z perspektywy gospodarza
+            "event": event,
         }
     keep = ("t", "conf", "div", "gp", "pts", "pp", "rw", "w", "l", "otl", "l10", "streak", "gd", "clinch", "div_pos",
             "wc_pos", "conf_pos", "in", "gap", "gih", "rem", "lot", "lot_odds", "tag")

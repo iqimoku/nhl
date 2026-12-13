@@ -29,6 +29,17 @@ def _utc_offset(team, when: dt.datetime):
     return off.total_seconds() / 3600 if off is not None else None
 
 
+def _event(g):
+    """Nazwa wydarzenia specjalnego meczu (np. Winter Classic, Stadium Series, Global Series), jeśli API ją podaje."""
+    ev = g.get("specialEvent") or {}
+    name = ev.get("name") if isinstance(ev, dict) else None
+    if isinstance(name, dict):
+        name = name.get("default")
+    if not name and g.get("neutralSite"):
+        name = "mecz na neutralnym terenie"
+    return str(name)[:80] if name else None
+
+
 def team_schedule(http, team: str, season: int, live: bool):
     data = http.get(f"{API}/club-schedule-season/{team}/{season}", ttl_hours=6.0 if live else None) or {}
     out = []
@@ -41,7 +52,8 @@ def team_schedule(http, team: str, season: int, live: bool):
         out.append({"date": g["gameDate"], "home": h, "away": a, "utc": g.get("startTimeUTC", ""),
                     "type": g.get("gameType"), "state": g.get("gameState", ""),
                     "hs": (g.get("homeTeam") or {}).get("score"), "as": (g.get("awayTeam") or {}).get("score"),
-                    "last": (g.get("gameOutcome") or {}).get("lastPeriodType", "")})
+                    "last": (g.get("gameOutcome") or {}).get("lastPeriodType", ""),
+                    "event": _event(g)})
     out.sort(key=lambda x: x["date"])
     return out
 

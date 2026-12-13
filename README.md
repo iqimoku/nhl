@@ -136,7 +136,7 @@ W backteście model używa bramkarza, który faktycznie bronił w danym meczu.
 
 Zakładka **🎂 Okazje** pokazuje dwie rzeczy.
 
-**Urodziny dziś.** To zawodnicy z dzisiejszych meczów, którzy dziś obchodzą urodziny. Przy każdym widać wiek i historię wszystkich jego meczów NHL w dniu urodzin, z całej kariery (sezon zasadniczy i play-off): gole, asysty, mecze z golem i z punktem oraz hat-tricki 🎩. Są też średnie na mecz w urodziny w porównaniu z całą karierą i dzisiejsze szanse z modelu. Zawodnicy, którzy dziś raczej nie zagrają (np. bez meczów w sezonie), są w osobnej, krótkiej linijce. Niżej jest lista urodzin w najbliższych 7 dniach dla wszystkich drużyn NHL. Przy każdym zawodniku widać, czy jego drużyna gra w dniu urodzin, z kim i o której u nas, oraz jak mu szło w urodziny wcześniej. Dzień urodzin liczymy według daty meczu w Ameryce. Mecz z poniedziałku w USA zaczyna się u nas zwykle we wtorek w nocy.
+**Urodziny dziś.** Oprócz meczów w sam dzień urodzin pokazujemy **okolice urodzin**, czyli mecze z dnia przed i z dnia po, z oznaczeniem dnia. To zawodnicy z dzisiejszych meczów, którzy dziś obchodzą urodziny. Przy każdym widać wiek i historię wszystkich jego meczów NHL w dniu urodzin, z całej kariery (sezon zasadniczy i play-off): gole, asysty, mecze z golem i z punktem oraz hat-tricki 🎩. Są też średnie na mecz w urodziny w porównaniu z całą karierą i dzisiejsze szanse z modelu. Zawodnicy, którzy dziś raczej nie zagrają (np. bez meczów w sezonie), są w osobnej, krótkiej linijce. Niżej jest lista urodzin w najbliższych 7 dniach dla wszystkich drużyn NHL. Przy każdym zawodniku widać, czy jego drużyna gra w dniu urodzin, z kim i o której u nas, oraz jak mu szło w urodziny wcześniej. Dzień urodzin liczymy według daty meczu w Ameryce. Mecz z poniedziałku w USA zaczyna się u nas zwykle we wtorek w nocy.
 
 **Jubileusze w zasięgu.** Dorobek kariery liczymy w sezonie zasadniczym, bo tak liczy NHL. Lista obejmuje 100., 200.… mecz w NHL oraz przypadki, gdy do okrągłej liczby (1., 100., 200.…) brakuje najwyżej 2 goli, 1 asysty albo 2 punktów. Szansa obok to prawdopodobieństwo, że zawodnik zdobędzie dziś tyle, ile brakuje. Liczymy ją z tego samego modelu, np. przy 2 brakujących golach to szansa na 2+ gole.
 
@@ -204,6 +204,14 @@ Zakładka **📊 Tabela** pokazuje sytuację drużyn przed dzisiejszymi meczami.
   - link do H2H drużyn z 20 sezonów.
 - **Wyścig o playoff.** Obie konferencje z oznaczeniem miejsc w playoff: A1–A3 itd. oraz dzikie karty WC1 i WC2.
 - **Szanse na playoff (liczone przy każdym raporcie).** Przy każdym raporcie robimy symulację Monte Carlo reszty sezonu (`playoff_sim.py`, 10 000 symulacji). Siła drużyny to pół na pół bilans bramek (wzór pitagorejski) i procent punktów, ściągnięte do średniej przy małej liczbie meczów, z losową niepewnością. Każdy pozostały mecz liczymy metodą log5 z przewagą lodowiska i dogrywkami (przegrany po dogrywce dostaje 1 pkt). Kwalifikacja jak w NHL: 3 najlepsze w dywizji + 2 dzikie karty, przy remisie decydują zwycięstwa w regulaminowym czasie. W tabeli widać szansę na playoff, zmianę od wczoraj i od tygodnia, wykres z 30 dni, szansę na wygranie dywizji i prognozę punktów (przedział 10–90%). Historia jest w `docs/playoff_odds.json`.
+- **Historia klubów i jubileusze.** Dane pochodzą z drabinek playoff NHL od 1980 r. (`history.py`, zapisują się na stałe). Przy każdej drużynie z dzisiejszych meczów widać:
+  - jej playoff w ostatnich 10 latach (R1/R2, KF = finał konferencji, F = finał, 🏆),
+  - wynik ostatniego playoff,
+  - serie: w playoff nieprzerwanie od…, bez playoff od…, mistrz albo finał kilka razy z rzędu,
+  - „nigdy nie wygrali serii”, ostatnią wygraną serię i ostatni Puchar Stanleya,
+  - jubileusz klubu, np. 100-lecie Rangers, Black Hawks i Red Wings w NHL (od 1926).
+
+  Przy meczu pokazujemy też wydarzenia specjalne podane przez NHL (Winter Classic, Stadium Series, Global Series). Pełna tabela „Historia playoff klubów” obejmuje wszystkie 32 drużyny.
 - **Loteria draftu.** 16 drużyn spoza playoff od najgorszej, z szansą w 1. losowaniu. W NHL losuje się tylko 1. i 2. wybór, drużyna może awansować najwyżej o 10 miejsc, a wygrać loterię najwyżej 2 razy w 5 lat.
 - **Etykiety drużyn:** 🎯 walczy o playoff (±4 pkt od kreski), ✅ spokojnie albo awans zapewniony, 😴 awans pewny w końcówce (ostatnie 10 meczów, czyli ryzyko odpoczynku gwiazd), 📉 bez szans (8+ pkt straty i ≤ 30 meczów do końca, czyli ryzyko tankowania), ❌ wyeliminowani.
 - **Zawodnicy – kąty z tabeli:**
@@ -212,6 +220,19 @@ Zakładka **📊 Tabela** pokazuje sytuację drużyn przed dzisiejszymi meczami.
   - zawodnicy grający przeciw drużynom bez szans.
 
 W Typach dnia „rywal bez szans” liczy się jako argument „za”, a „pewny playoff w końcówce” jako „uważaj”. Procenty modelu się nie zmieniają. Backtest w sekcji *MOTYWACJA* sprawdza, czy zawodnicy w tych sytuacjach trafiają inaczej, niż przewiduje model. W grudniu to głównie tło, a prawdziwe znaczenie ma od lutego i marca.
+
+## Gwiazdy ⭐ (osobna zakładka)
+
+Dane pochodzą z API statystyk NHL (`stars.py`): sezon, suma kariery i bramkarze. Prognoza na koniec sezonu to obecne tempo × pozostałe mecze drużyny (sezon ma 84 mecze) × odsetek meczów, które zawodnik gra.
+
+- **Pościg za rekordami sezonu:** punkty (215, Gretzky), gole (92), asysty (163), punkty i gole obrońcy (139 Orr, 48 Coffey), punkty i gole debiutanta (132 i 76, Selänne), zwycięstwa bramkarza (48, Brodeur i Holtby), shutouty (15 w erze nowożytnej, 22 wszech czasów). Przy każdym rekordzie: lider, tempo i pasek postępu. Do tego wykres punktów lidera narastająco w porównaniu z Gretzkym w sezonie 1985/86.
+- **Serie z punktem** zawodników grających dziś, na tle rekordu 51 meczów.
+- **Rekordy kariery w zasięgu:** zawodnicy z dzisiejszych meczów, którzy idą na swój najlepszy sezon w NHL w punktach, golach albo asystach. Warunek: co najmniej 2 wcześniejsze sezony i 10+ meczów w tym sezonie. Status: 🚀 już pobił rekord kariery / w tempie / blisko. W oknie zawodnika jest tabela „Rekordy kariery w sezonie”: najlepszy sezon w każdej kategorii, ten sezon, tempo na 84 mecze i ile brakuje do pobicia. Na karcie zawodnika pojawia się odznaka 🚀.
+- **Wyścigi o trofea, top 5:** punkty, gole, asysty, obrońcy, centrzy, skrzydłowi, debiutanci, a dla bramkarzy zwycięstwa, shutouty i skuteczność obron. Przy grających dziś jest szansa z modelu i przycisk do kuponu.
+- **Lista wszech czasów:** kto jest o krok od wyprzedzenia kolejnego zawodnika w historii NHL (top 250 w punktach, golach i asystach), z szansą, że zrobi to dziś.
+- **Młodzi bramkarze, bonusy „A”:** kandydaci do 25 lat, czyli prawdopodobne kontrakty debiutanckie (API ich nie podaje, więc trzeba sprawdzić na PuckPedii). Przy każdym: postęp i prognoza na 20 zwycięstw, 1800 minut, shutouty, skuteczność obron i GAA względem mediany.
+
+Rekordy są wpisane na stałe w `stars.py` (stan na koniec sezonu 2025/26). Jeśli ktoś pobije rekord, trzeba go tam zaktualizować.
 
 ## Kupon (maks. 5 typów) i rozliczanie
 

@@ -105,21 +105,72 @@ def summarize(log):
     }
 
 
+BDAY_WINDOW = 1          # dni przed i po urodzinach, które też pokazujemy („okolice urodzin”)
+
+
+def _bday_in_year(birth: str, year: int):
+    md = birth[5:]
+    if md == "02-29" and not (year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)):
+        md = "02-28"
+    try:
+        return dt.date.fromisoformat(f"{year}-{md}")
+    except ValueError:
+        return None
+
+
+def birthday_offset(birth: str, d: str):
+    """Ile dni mecz `d` jest od urodzin (−1 = dzień przed, 0 = w urodziny, +1 = dzień po); None gdy dalej."""
+    gd = dt.date.fromisoformat(d)
+    for y in (gd.year - 1, gd.year, gd.year + 1):                  # urodziny 1.01 vs mecz 31.12 itd.
+        b = _bday_in_year(birth, y)
+        if b and abs((gd - b).days) <= BDAY_WINDOW:
+            return (gd - b).days
+    return None
+
+
 def birthday_history(http, pid, birth, land, live_season, day: dt.date, log=None):
-    """Wszystkie mecze NHL zawodnika rozegrane w dniu jego urodzin (przed dzisiejszym)."""
-    md_birth = birth[5:]
-    out = []
+    """Mecze NHL w dniu urodzin (główne statystyki) + w okolicach urodzin (±BDAY_WINDOW dni) – osobne podsumowanie.
+    W logu okolic każdy mecz ma na końcu przesunięcie względem urodzin (−1 / 0 / +1)."""
+    exact, near = [], []
     for x in (log if log is not None else career_log(http, pid, land, live_season, day)):
-        md = x[0][5:]
-        leap_alt = md_birth == "02-29" and md == "02-28" and birthday_md(birth, dt.date.fromisoformat(x[0])) == "02-28"
-        if md == md_birth or leap_alt:
-            out.append(x)
-    return summarize(out)
+        off = birthday_offset(birth, x[0])
+        if off is None:
+            continue
+        near.append(list(x[:8]) + [off])
+        if off == 0:
+            exact.append(x)
+    out = summarize(exact)
+    near.sort(key=lambda x: x[0], reverse=True)
+    out["near"] = summarize(near)
+    out["near"]["log"] = near
+    out["near"]["n0"] = len(exact)
+    return out
 
 
 def arena_history(log, arena_team):
     """Mecze jako GOŚĆ w hali drużyny `arena_team` (cała kariera)."""
     return summarize([x for x in log if not x[1] and x[3] == arena_team])
+
+
+def career_bests(land, live_season: int):
+    """Najlepsze sezony kariery w NHL (sezon zasadniczy; wymiany w trakcie sezonu sumujemy) + bieżący sezon."""
+    by = {}
+    for s in land.get("seasonTotals", []) or []:
+        if s.get("leagueAbbrev") != "NHL" or s.get("gameTypeId") != 2:
+            continue
+        season = _int(s.get("season"))
+        x = by.setdefault(season, {"gp": 0, "g": 0, "a": 0, "p": 0})
+        for k, src in (("gp", "gamesPlayed"), ("g", "goals"), ("a", "assists"), ("p", "points")):
+            x[k] += _int(s.get(src))
+    cur = by.pop(live_season, {"gp": 0, "g": 0, "a": 0, "p": 0})
+    past = {k: v for k, v in by.items() if v["gp"] > 0}
+    if not past:
+        return None
+    best = {}
+    for k in ("p", "g", "a"):
+        season, v = max(past.items(), key=lambda kv: (kv[1][k], -kv[1]["gp"]))
+        best[k] = [v[k], f"{season // 10000}/{str(season % 10000)[2:]}", v["gp"]]
+    return {"best": best, "cur": cur, "n": len(past)}
 
 
 def career_totals(land):
@@ -210,6 +261,12 @@ def enrich(http, rows, day: dt.date, live_season: int, workers: int = 8, quiet=F
     def one(r):
         land = landing(http, r["id"])
         tot = career_totals(land)
+        try:
+            cb = career_bests(land, live_season)
+            if cb:
+                r["cb"] = cb
+        except Exception:
+            pass
         if tot["gp"]:
             r["car"] = tot
             ms = milestones(tot, r)
@@ -282,7 +339,7 @@ def upcoming(http, day: dt.date, get_schedule, get_roster, live_season: int, wor
         land = landing(http, e["id"])
         tot = career_totals(land)
         h = birthday_history(http, e["id"], e["birth"], land, live_season, dt.date.fromisoformat(e["date"]))
-        e["bd"] = {k: h[k] for k in ("gp", "g", "a", "p", "hg", "hp", "ht", "log")}
+        e["bd"] = {k: h[k] for k in ("gp", "g", "a", "p", "hg", "hp", "ht", "log", "near")}
         e["car"] = tot
     with ThreadPoolExecutor(max_workers=workers) as ex:
         for f in [ex.submit(hist, e) for e in found]:

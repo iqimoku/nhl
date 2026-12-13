@@ -539,6 +539,26 @@ details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margi
 .note{padding:10px 14px;border-radius:var(--r-md);background:var(--raised);font-size:12.5px;line-height:1.55;color:var(--muted)}
 .tab[data-m="okazje"]{color:#E879F9;border-color:color-mix(in srgb,#E879F9 40%,var(--line))}
 .tab[data-m="okazje"].on{background:#E879F9;border-color:#E879F9;color:#2A0530}
+.tab[data-m="gwiazdy"]{color:var(--gold)}
+.tab[data-m="gwiazdy"].on{background:var(--gold);border-color:var(--gold);color:#1a1300}
+@media (max-width:720px){ .tab[data-m="gwiazdy"]{flex:0 0 52px} .tab[data-m="gwiazdy"].on{background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold)} }
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.rec{padding:14px;border-radius:var(--r-md);background:var(--raised)}
+.rec h4{margin:0;font-family:var(--display);font-size:17px;font-weight:600}
+.rec .rh{font-size:12px;color:var(--muted);margin:2px 0 8px}
+.rec .rbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0}
+.rec .rbar i{display:block;height:100%;background:var(--accent)}
+.rec .rbar i.hot{background:var(--gold)}
+.races{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.race{padding:12px 14px;border-radius:var(--r-md);background:var(--raised)}
+.race h4{margin:0 0 6px;font-size:14px}
+.race .rr{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+.race .rr:last-child{border-bottom:0}
+.race .rr .n{flex:1;min-width:0}
+.race .rr .n small{display:block;color:var(--muted);font-size:11px}
+.race .rr b.v{font-family:var(--display);font-size:18px;font-weight:600;min-width:34px;text-align:right}
+.chartbox{padding:12px 14px;border-radius:var(--r-md);background:var(--raised);margin-top:12px}
+.chartbox svg{width:100%;height:auto;display:block}
 .tab[data-m="tabela"]{color:#60A5FA}
 .tab[data-m="tabela"].on{background:#60A5FA;border-color:#60A5FA;color:#04122B}
 .mtab{width:100%;min-width:0;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -551,6 +571,14 @@ details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margi
 .mtag2.safe,.mtag2.clinched,.mtag2.in{background:var(--good-soft);color:var(--good)}
 .mtag2.rest{background:color-mix(in srgb,#A78BFA 18%,transparent);color:#A78BFA}
 .mtag2.tank,.mtag2.elim,.mtag2.out{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.pocell{display:inline-block;min-width:24px;padding:1px 4px;margin:1px;border-radius:4px;font-size:10.5px;font-weight:700;text-align:center;background:var(--raised);color:var(--muted)}
+.pocell.r1{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.pocell.r2{background:color-mix(in srgb,var(--accent) 26%,transparent);color:var(--accent)}
+.pocell.r3{background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold)}
+.pocell.r4{background:color-mix(in srgb,var(--gold) 40%,transparent);color:var(--gold)}
+.pocell.cup{background:var(--gold);color:#1a1300}
+.anniv{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:color-mix(in srgb,#E879F9 16%,transparent);color:#E879F9}
+.hfacts{margin:2px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55;color:var(--muted)}
 .pobar{display:inline-block;width:64px;height:7px;border-radius:4px;background:var(--line);vertical-align:middle;margin-right:6px;overflow:hidden}
 .pobar i{display:block;height:100%;background:var(--accent);border-radius:4px}
 .pobig{font-family:var(--display);font-size:16px;font-weight:600}
@@ -592,11 +620,13 @@ details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margi
     <button class="tab" data-m="top">Typy dnia</button>
     <button class="tab" data-m="okazje" title="Urodziny, rewanże i jubileusze">🎂<span class="tl"> Okazje</span></button>
     <button class="tab" data-m="tabela" title="Tabela, wyścig o playoff, loteria draftu, motywacja">📊<span class="tl"> Tabela</span></button>
+    <button class="tab" data-m="gwiazdy" title="Gwiazdy: rekordy, wyścigi o trofea, lista wszech czasów">⭐<span class="tl"> Gwiazdy</span></button>
   </div>
 
   <div id="top" hidden></div>
   <div id="okazje" hidden></div>
   <div id="tabela" hidden></div>
+  <div id="gwiazdy" hidden></div>
   <button class="slipbtn" id="slipbtn" aria-haspopup="dialog">🎫 Kupon <b id="slipn">0/5</b></button>
   <aside class="slip" id="slip" hidden aria-label="Kupon">
     <div class="slip-h"><b>🎫 Kupon</b><span class="match" id="slipsub"></span><button class="mclose" id="slipclose" title="Zamknij">✕</button></div>
@@ -1029,7 +1059,7 @@ function playerCard(r, i){
       <div class="pc-id"><a href="#" class="plink pc-name" data-id="${r.id}">${esc(r.name)}</a>
         <div class="pc-meta">${esc(r.pos)}${r.num ? " #" + r.num : ""} · <b>${esc(r.team)}</b> ${r.home ? "vs" : "@"} ${esc(r.opp)} · ${esc(r.time)}</div></div>
       <span class="pc-rank">${i + 1}</span></div>
-    <div class="pc-badges">${r.retOn ? `<span class="retb">🔁 powrót po ${r.ret.missed} m.</span>` : ""}${hotBadge(r)}${ppBadge(r)}${fatBadge(r)}${rvBadge(r)}${htBadge(r)}${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive ? `<span class="badge">${esc(r.status)}</span>` : ""}</div>
+    <div class="pc-badges">${r.retOn ? `<span class="retb">🔁 powrót po ${r.ret.missed} m.</span>` : ""}${hotBadge(r)}${ppBadge(r)}${fatBadge(r)}${cbBadge(r)}${rvBadge(r)}${htBadge(r)}${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive ? `<span class="badge">${esc(r.status)}</span>` : ""}</div>
     <div class="odds">${MK4.map(([k, lab, fn]) => { const p = fn(r);
       return `<button class="ob ${st.m === k ? "on" : ""} ${p >= HI[k] ? "hi" : ""}" data-id="${r.id}" aria-label="${lab}: ${pc(p)}, kurs fair ${fair(p)}">
         <span>${lab}</span><b>${pc(p)}</b><small>${fair(p)}</small></button>`; }).join("")}</div>
@@ -1080,16 +1110,18 @@ function renderSortbar(C, sc){
   });
 }
 function render(){
-  const isTab = st.m === "tabela", isOk = st.m === "okazje", isTop = st.m === "top" || isOk || isTab;
+  const isStar = st.m === "gwiazdy", isTab = st.m === "tabela", isOk = st.m === "okazje", isTop = st.m === "top" || isOk || isTab || isStar;
   $("#top").hidden = st.m !== "top";
   $("#okazje").hidden = !isOk;
   $("#tabela").hidden = !isTab;
+  $("#gwiazdy").hidden = !isStar;
   $("#filtersw").hidden = isTop;
   $("#listbar").hidden = isTop;
   $("#cards").hidden = isTop || st.view !== "cards";
   $("#more").hidden = true;
   $("#maincard").hidden = isTop || st.view !== "table";
   $("#sortbar").hidden = isTop;
+  if(isStar){ renderGwiazdy(); return; }
   if(isTab){ renderTabela(); return; }
   if(isOk){ renderOkazje(); return; }
   if(isTop){ renderTop(); return; }
@@ -1444,6 +1476,7 @@ function openPlayer(id){
       <div class="mprobs">${P.map(([l, p]) => `<div><small>${l}</small><b>${pc(p)}</b><small>fair ${fair(p)}</small></div>`).join("")}</div>
     </div>
     <div class="madd"><span class="match">Dodaj do kuponu:</span>${["g","a","p","s"].map(k => slipBtn(r, k, true)).join("")}</div>
+    ${cbBlock(r)}
     ${fatBlock(r)}
     ${ppBlock(r)}
     ${occasionBlock(r)}
@@ -1782,10 +1815,21 @@ function msBadge(r){
   return `<span class="msb" title="${esc(r.ms.map(m => m.label + (m.need ? ` (brakuje ${m.need})` : "")).join(" · "))}">🏁 ${esc(x.label)}${x.need > 1 ? ` (−${x.need})` : ""}</span>`;
 }
 function bdayLog(r){ return bdLogTable(r.bday.log || []); }
+const OFF_LAB = {"-1": "dzień przed", "0": "🎂 urodziny", "1": "dzień po"};
 function bdLogTable(L){
   if(!L.length) return `<p class="match">Jeszcze nigdy nie grał w NHL w dniu urodzin.</p>`;
-  return `<div class="bdwrap"><table class="bdlog"><thead><tr><th>Data</th><th>Mecz</th><th>G</th><th>A</th><th>SOG</th></tr></thead><tbody>${L.map(x =>
-    `<tr class="${x[4] + x[5] > 0 ? "hit" : ""} ${x[4] >= 3 ? "ht" : ""}"><td>${ddmm(x[0])}${x[7] === 3 ? " <small>PO</small>" : ""}</td><td>${esc(x[2])} ${x[1] ? "vs" : "@"} ${esc(x[3])}</td><td>${x[4]}${x[4] >= 3 ? " 🎩" : ""}</td><td>${x[5]}</td><td>${x[6]}</td></tr>`).join("")}</tbody></table></div>`;
+  const withOff = L.some(x => x.length > 8);
+  return `<div class="bdwrap"><table class="bdlog"><thead><tr><th>Data</th>${withOff ? "<th>Kiedy</th>" : ""}<th>Mecz</th><th>G</th><th>A</th><th>SOG</th></tr></thead><tbody>${L.map(x =>
+    `<tr class="${x[4] + x[5] > 0 ? "hit" : ""} ${x[4] >= 3 ? "ht" : ""}"><td>${ddmm(x[0])}${x[7] === 3 ? " <small>PO</small>" : ""}</td>${withOff ? `<td>${OFF_LAB[String(x[8])] || ""}</td>` : ""}<td>${esc(x[2])} ${x[1] ? "vs" : "@"} ${esc(x[3])}</td><td>${x[4]}${x[4] >= 3 ? " 🎩" : ""}</td><td>${x[5]}</td><td>${x[6]}</td></tr>`).join("")}</tbody></table></div>`;
+}
+// okolice urodzin: dzień przed, w dniu, dzień po – więcej meczów niż sam dzień urodzin
+function nearBlock(b, open){
+  const n = b && b.near;
+  if(!n || !n.gp || n.gp <= (b.gp || 0)) return "";
+  const c0 = n.log.filter(x => x[8] === 0).length, cm = n.log.filter(x => x[8] === -1).length, cp = n.log.filter(x => x[8] === 1).length;
+  return `<details class="bdmore"${open ? " open" : ""}><summary>Okolice urodzin – dzień przed / w dniu / dzień po (${n.gp} m.)</summary>
+    <div class="match" style="margin:6px 0">${n.gp} m. (${cm} dzień przed · ${c0} w urodziny · ${cp} dzień po): <b>${n.g} G · ${n.a} A</b> · gol w ${n.hg}/${n.gp} · punkt w ${n.hp}/${n.gp}${n.ht ? ` · ${n.ht}× hat-trick 🎩` : ""}</div>
+    ${bdLogTable(n.log)}</details>`;
 }
 function bdaySummary(r){
   const b = r.bday, c = r.car || {};
@@ -1945,7 +1989,7 @@ function occasionBlock(r){
   if(r.htown) h += `<div class="occ"><h4>🏡 Mecz w rodzinnych stronach ${htBadge(r)}</h4>${htInfo(r)}
     ${r.htown.hist && r.htown.hist.gp ? `<details class="bdmore"${r.htown.hist.gp <= 6 ? " open" : ""}><summary>Wszystkie mecze w tej hali (${r.htown.hist.gp})</summary>${bdLogTable(r.htown.hist.log)}</details>` : ""}</div>`;
   if(r.bday) h += `<div class="occ"><h4>🎂 Dziś urodziny${r.bday.age != null ? ` – kończy ${r.bday.age} ${lata(r.bday.age)}` : ""}</h4>${bdaySummary(r)}
-    ${r.bday.gp ? `<details class="bdmore"${r.bday.gp <= 6 ? " open" : ""}><summary>Wszystkie mecze w dniu urodzin (${r.bday.gp})</summary>${bdayLog(r)}</details>` : ""}</div>`;
+    ${r.bday.gp ? `<details class="bdmore"${r.bday.gp <= 6 ? " open" : ""}><summary>Wszystkie mecze w dniu urodzin (${r.bday.gp})</summary>${bdayLog(r)}</details>` : ""}${nearBlock(r.bday, false)}</div>`;
   if(r.ms && r.ms.length) h += `<div class="occ"><h4>🏁 Jubileusz w zasięgu</h4>${msList(r)}</div>`;
   return h;
 }
@@ -1985,7 +2029,7 @@ function renderBnext(up, WD){
     const b = e.bd;
     const hist = b ? (b.gp ? `w urodziny dotąd: ${b.gp} m. · ${b.g} G · ${b.a} A · punkt w ${b.hp}/${b.gp}${b.ht ? ` · ${b.ht}× hat-trick 🎩` : ""}` : "jeszcze nie grał w NHL w urodziny") : "";
     const games = b && b.gp && Array.isArray(b.log) && b.log.length
-      ? `<details class="bdmore"><summary>Mecze w urodziny (${b.log.length})</summary>${bdLogTable(b.log)}</details>` : "";
+      ? `<details class="bdmore"><summary>Mecze w urodziny (${b.log.length})</summary>${bdLogTable(b.log)}</details>${nearBlock(b, false)}` : (b && b.near && b.near.gp ? nearBlock(b, false) : "");
     return `<div class="bnrow ${e.opp ? "" : "off"}">${avatar(e, 34)}<div class="tn">${link} <span class="pos">${esc(e.pos)}</span>
       ${e.opp ? `<span class="plays">▶ ${esc(e.team)} ${e.home ? "vs" : "@"} ${esc(e.opp)}</span>` : `<span class="plays no">${esc(e.team)} nie gra tego dnia</span>`}
       <small>${e.opp ? `u nas: ${esc(plWhen(e.utc))}` : ""}${e.opp && hist ? " · " : ""}${esc(hist)}</small>${games}</div>
@@ -2029,9 +2073,144 @@ function renderRevenge(pool){
       czy przeciw byłej drużynie (zwłaszcza za pierwszym razem) zawodnicy trafiają częściej, sprawdza backtest – sekcja <i>REWANŻ</i>.</p>`;
 }
 
+// ======================= REKORDY KARIERY ZAWODNIKA =======================
+const CB_K = [["p", "Punkty", "pkt"], ["g", "Gole", "G"], ["a", "Asysty", "A"]];
+function cbPace(r, k){
+  const cb = r.cb; if(!cb) return null;
+  const c = cb.cur, t = (motT(r.team) || {}).gp || c.gp, total = (M.stars && M.stars.total) || 84;
+  if(!c.gp) return {now: 0, proj: 0};
+  return {now: c[k], proj: Math.round((c[k] + c[k] / c.gp * Math.max(0, total - t) * Math.min(1, c.gp / Math.max(1, t))) * 10) / 10};
+}
+function cbStatus(r, k){
+  const cb = r.cb; if(!cb || cb.n < 2 || cb.cur.gp < 10) return null;
+  const best = cb.best[k][0], pc_ = cbPace(r, k);
+  if(!best) return null;
+  if(pc_.now > best) return {cls: "ev-good", lab: "🚀 już pobił rekord kariery", rank: 3, ratio: pc_.proj / best};
+  if(pc_.proj >= best) return {cls: "ev-good", lab: "🚀 w tempie na rekord kariery", rank: 2, ratio: pc_.proj / best};
+  if(pc_.proj >= best * 0.9) return {cls: "", lab: "blisko tempa rekordu kariery", rank: 1, ratio: pc_.proj / best};
+  return {cls: "match", lab: `${Math.round(pc_.proj / best * 100)}% rekordu kariery`, rank: 0, ratio: pc_.proj / best};
+}
+function cbBadge(r){
+  if(!r.cb) return "";
+  const hit = CB_K.map(([k, l]) => [l, cbStatus(r, k)]).filter(x => x[1] && x[1].rank >= 2);
+  if(!hit.length) return "";
+  return `<span class="msb" title="${esc(hit.map(x => `${x[0]}: ${x[1].lab}`).join(" · "))}">🚀 rekord kariery: ${esc(hit.map(x => x[0].toLowerCase()).join(", "))}</span>`;
+}
+function cbBlock(r){
+  if(!r.cb) return "";
+  const cb = r.cb, total = (M.stars && M.stars.total) || 84;
+  return `<div class="occ"><h4>📈 Rekordy kariery w sezonie (NHL, sezon zasadniczy)</h4>
+    <div class="bdwrap"><table class="bdlog"><thead><tr><th></th><th>Najlepszy sezon</th><th>Ten sezon</th><th>Tempo na ${total} m.</th><th>Do rekordu</th><th></th></tr></thead><tbody>
+    ${CB_K.map(([k, l, u]) => { const b = cb.best[k], p_ = cbPace(r, k), st_ = cbStatus(r, k);
+      return `<tr><td><b>${l}</b></td><td>${b[0]} ${u} <span class="match">(${esc(b[1])}, ${b[2]} m.)</span></td><td>${p_.now} <span class="match">w ${cb.cur.gp} m.</span></td>
+        <td>${String(p_.proj).replace(".", ",")}</td><td>${Math.max(0, b[0] - p_.now + 1)}</td><td class="${st_ ? st_.cls : "match"}">${st_ ? st_.lab : (cb.n < 2 ? "za krótka kariera" : "za mało meczów")}</td></tr>`; }).join("")}
+    </tbody></table></div><div class="match" style="margin-top:4px">Sezony w NHL: ${cb.n} (bez bieżącego). „Do rekordu” = ile brakuje, by go pobić.</div></div>`;
+}
+
+// ======================= GWIAZDY =======================
+const rowById = id => R.find(r => r.id === id) || null;
+function poisGe(lam, k){ if(k <= 0) return 1; let p = Math.exp(-lam), c = p; for(let i = 1; i < k; i++){ p *= lam / i; c += p; } return Math.max(0, 1 - c); }
+function todayLine(id, k){
+  const r = rowById(id);
+  if(!r) return "";
+  return `<small>dziś ${esc(r.team)} ${r.home ? "vs" : "@"} ${esc(r.opp)} · ${esc(r.time)}${k && r.m[k] ? ` · ${MKL[k] || k} ${pc(r.m[k].p1)}` : ""}${r.inactive ? ` · <span class="ev-bad">${esc(r.status)}</span>` : ""}</small>`;
+}
+function starChart(c){
+  if(!c || !c.cur || c.cur.length < 2) return "";
+  const n = Math.max(c.cur.length, (c.ref || []).length, 10), maxY = Math.max(...c.cur, ...(c.ref || [0]), 10);
+  const W = 640, H = 220, pl = 34, pb = 22, pt = 10, pr = 10;
+  const X = i => pl + (i / (n - 1)) * (W - pl - pr), Y = v => H - pb - (v / maxY) * (H - pb - pt);
+  const line = (arr, cls) => `<polyline points="${arr.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="${cls}" stroke-width="2.2"/>`;
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(maxY * f)).map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="10" fill="var(--muted)">${v}</text>`).join("");
+  const last = c.cur.length - 1, refAt = c.ref && c.ref[last] != null ? c.ref[last] : null;
+  return `<div class="chartbox"><b>${esc(c.name)} (${esc(c.team)}) vs ${esc(c.ref_name)}</b> <span class="match">– punkty narastająco po kolejnych meczach</span>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wykres punktów narastająco">${ticks}
+      ${c.ref ? line(c.ref, "var(--gold)") : ""}${line(c.cur, "var(--accent)")}
+      <text x="${W - pr}" y="${H - 6}" text-anchor="end" font-size="10" fill="var(--muted)">mecz nr ${n}</text></svg>
+    <div class="match"><span style="color:var(--accent)">━</span> ${esc(c.name)}: ${c.cur[last]} pkt po ${last + 1} m.
+      ${refAt != null ? ` · <span style="color:var(--gold)">━</span> Gretzky po ${last + 1} m.: ${refAt} pkt (${c.cur[last] >= refAt ? "<b class='ev-good'>przed nim</b>" : `<b>${refAt - c.cur[last]} pkt straty</b>`})` : ""}</div></div>`;
+}
+function renderGwiazdy(){
+  const box = $("#gwiazdy"), S = M.stars;
+  if(!S){ box.innerHTML = `<div class="note">Brak danych gwiazd w tym raporcie – pojawią się po kolejnym przebiegu automatu.</div>`; return; }
+  const recCard = x => {
+    const pct = Math.min(1.25, x.pct), hot = x.pace >= x.val;
+    return `<div class="rec"><h4>${esc(x.title)}</h4><div class="rh">rekord: <b>${x.val}</b> – ${esc(x.holder)} (${esc(x.season)})${x.note ? ` · ${esc(x.note)}` : ""}</div>
+      <div>${rowById(x.leader_id) ? `<a href="#" class="plink" data-id="${x.leader_id}"><b>${esc(x.leader)}</b></a>` : `<b>${esc(x.leader)}</b>`} <span class="match">${esc(x.leader_team)}</span></div>
+      <div class="match">teraz ${x.now} po ${x.gp} m. · tempo na koniec sezonu (${S.total} m.): <b class="${hot ? "ev-good" : ""}">${String(x.pace).replace(".", ",")}</b></div>
+      <div class="rbar"><i class="${hot ? "hot" : ""}" style="width:${Math.round(pct / 1.25 * 100)}%"></i></div>
+      <div class="match">${hot ? "🔥 w tempie na rekord" : `${Math.round(x.pct * 100)}% tempa rekordu`}</div>${todayLine(x.leader_id, x.key === "w" || x.key === "so" ? null : x.key)}</div>`;
+  };
+  const MK2 = {p: "p", g: "g", a: "a"};
+  const raceCard = rc => `<div class="race"><h4>${esc(rc.title)}</h4>${rc.rows.map((x, i) => {
+      const r = rowById(x.id), k = MK2[rc.key];
+      const val = rc.key === "sv" ? x.val.toFixed(3).replace("0.", ",") : x.val;
+      return `<div class="rr"><span class="match">${i + 1}.</span><div class="n">${r ? `<a href="#" class="plink" data-id="${x.id}">${esc(x.name)}</a>` : esc(x.name)} <span class="match">${esc(x.team)} · ${x.gp} m.</span>
+        ${x.pj != null ? `<small>prognoza: ${String(x.pj).replace(".", ",")} ${esc(rc.unit)}</small>` : ""}${todayLine(x.id, k)}</div>
+        <b class="v">${val}</b>${r && k && !r.inactive ? slipBtn(r, k) : ""}</div>`; }).join("")}</div>`;
+  // serie z punktem – zawodnicy z dzisiejszych meczów
+  const strk = R.filter(r => r.streak && (r.streak.hot_p || 0) >= 5).sort((a, b) => b.streak.hot_p - a.streak.hot_p).slice(0, 10);
+  const pass = (S.passing || []).slice().sort((a, b) => a.need - b.need || a.rank - b.rank);
+  const KN = {p: "punktów", g: "goli", a: "asyst"};
+  const eq = S.elc_med || {};
+  const ok = (cond) => cond == null ? "–" : cond ? "<b class='ev-good'>✓</b>" : "<span class='ev-bad'>✗</span>";
+  box.innerHTML = `
+    <div class="note"><b>Gwiazdy.</b> Liderzy sezonu, pościg za rekordami i lista wszech czasów. Prognoza na koniec sezonu = obecne tempo × pozostałe mecze drużyny × odsetek meczów, które zawodnik gra.
+      Uwaga bettingowa: pościg za rekordem rzadko zmienia szanse zawodnika (gra tyle samo), za to publika chętnie stawia na gwiazdy – kursy na nie bywają niższe; wartość częściej jest u kolegów z formacji albo na rynku asyst.</div>
+    <h3 class="sec">🏆 Pościg za rekordami sezonu</h3>
+    <div class="recs">${(S.records || []).map(recCard).join("")}</div>
+    ${starChart(S.chart)}
+    <h3 class="sec">🔥 Serie z punktem <span class="match">– zawodnicy z dzisiejszych meczów; rekord: ${S.streak_record} meczów z rzędu (Gretzky 1983/84)</span></h3>
+    ${strk.length ? `<div class="tbox">${strk.map(r => `<div class="rvrow">${avatar(r, 34)}<div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="pos">${esc(r.pos)}</span>
+        <span class="mtag win">🔥 ${r.streak.hot_p} m. z punktem${r.pps && r.streak.hot_p >= r.pps.gp ? " – od startu sezonu" : ""}</span>
+        <small>${esc(r.team)} ${r.home ? "vs" : "@"} ${esc(r.opp)} · ${esc(r.time)} · do rekordu brakuje ${Math.max(0, S.streak_record - r.streak.hot_p)} m.</small></div>
+        <div class="rvp"><div><small>Punkt dziś</small><b>${pc(r.m.p.p1)}</b></div>${slipBtn(r, "p", true)}</div></div>`).join("")}</div>` : `<p class="match">Dziś nikt z grających nie ma serii 5+ meczów z punktem.</p>`}
+    ${(() => {
+      const L = [];
+      R.filter(r => r.cb && !r.inactive).forEach(r => CB_K.forEach(([k, l, u]) => { const st_ = cbStatus(r, k); if(st_ && st_.rank >= 1) L.push({r, k, l, u, st: st_}); }));
+      L.sort((a, b) => b.st.rank - a.st.rank || b.st.ratio - a.st.ratio);
+      const head = `<h3 class="sec">🚀 Rekordy kariery w zasięgu <span class="match">– zawodnicy z dzisiejszych meczów, którzy w tym sezonie idą na swój najlepszy sezon w NHL (min. 2 wcześniejsze sezony, 10+ meczów)</span></h3>`;
+      if(!L.length) return head + `<p class="match">Dziś nikt z grających nie jest w tempie na rekord kariery.</p>`;
+      return head + `<div class="tbox">${L.slice(0, 20).map(x => { const b = x.r.cb.best[x.k], p_ = cbPace(x.r, x.k);
+        return `<div class="rvrow">${avatar(x.r, 34)}<div class="tn"><a href="#" class="plink" data-id="${x.r.id}"><b>${esc(x.r.name)}</b></a> <span class="pos">${esc(x.r.pos)}</span> <span class="msb">${esc(x.l)}</span> <b class="${x.st.cls}">${esc(x.st.lab)}</b>
+          <small>${esc(x.r.team)} ${x.r.home ? "vs" : "@"} ${esc(x.r.opp)} · ${esc(x.r.time)} · teraz ${p_.now} ${x.u} w ${x.r.cb.cur.gp} m. · tempo ${String(p_.proj).replace(".", ",")} · rekord kariery ${b[0]} (${esc(b[1])})</small></div>
+          <div class="rvp"><div><small>${MKL[x.k] || x.l} dziś</small><b>${pc(x.r.m[x.k].p1)}</b></div>${slipBtn(x.r, x.k, true)}</div></div>`; }).join("")}</div>`;
+    })()}
+
+    <h3 class="sec">🥇 Wyścigi o trofea <span class="match">– top 5 w kategorii; „dziś” = gra w dzisiejszym meczu</span></h3>
+    <div class="races">${(S.races || []).map(raceCard).join("")}</div>
+    <h3 class="sec">📜 Lista wszech czasów <span class="match">– kto może wkrótce wyprzedzić kolejnego zawodnika w historii NHL (sezon zasadniczy)</span></h3>
+    ${pass.length ? `<div class="tbox">${pass.map(x => { const r = rowById(x.id); const lam = r && r.m[x.k] ? r.m[x.k].lam : null;
+        return `<div class="rvrow"><div class="tn">${r ? `<a href="#" class="plink" data-id="${x.id}"><b>${esc(x.name)}</b></a>` : `<b>${esc(x.name)}</b>`} <span class="match">${esc(x.team)}</span>
+          <small>${x.rank}. miejsce wszech czasów (${KN[x.k]}): ${x.val} · przed nim ${esc(x.next)} (${x.next_val}) · do wyprzedzenia: <b>${x.need}</b>${x.need > 1 ? `, do wyrównania: ${x.need - 1}` : ""}</small>${todayLine(x.id, x.k)}</div>
+          ${lam != null && !r.inactive ? `<div class="rvp"><div><small>Wyprzedzi dziś</small><b>${pc(poisGe(lam, x.need))}</b></div></div>` : ""}</div>`; }).join("")}</div>`
+      : `<p class="match">Nikt z aktywnych nie jest teraz o krok od kolejnego miejsca na liście wszech czasów (top 250).</p>`}
+    <h3 class="sec">🧤 Młodzi bramkarze – bonusy „A” z kontraktu debiutanta <span class="match">– kandydaci do 25 lat; kontrakt sprawdź na PuckPedii</span></h3>
+    ${(S.elc_goalies || []).length ? `<div class="bdwrap"><table class="mtab"><thead><tr><th>Bramkarz</th><th>Wiek</th><th>M</th><th>Zwycięstwa (prognoza) / 20</th><th>Shutouty (prognoza) / mediana ${eq.so != null ? String(eq.so).replace(".", ",") : "–"}</th><th>Skut. obron / mediana ${eq.sv ? eq.sv.toFixed(3).replace("0.", ",") : "–"}</th><th>GAA / mediana ${eq.gaa != null ? String(eq.gaa).replace(".", ",") : "–"}</th><th>Minuty (prognoza) / 1800</th></tr></thead><tbody>
+      ${S.elc_goalies.map(x => `<tr><td><b>${esc(x.name)}</b> <span class="match">${esc(x.team)}</span></td><td>${x.age}</td><td>${x.gp}</td>
+        <td>${x.w} (${String(x.pw).replace(".", ",")}) ${ok(x.pw >= 20)}</td><td>${x.so} (${String(x.pso).replace(".", ",")}) ${ok(eq.so != null ? x.pso >= eq.so : null)}</td>
+        <td>${x.sv.toFixed(3).replace("0.", ",")} ${ok(eq.sv ? x.sv >= eq.sv : null)}</td><td>${String(x.gaa.toFixed(2)).replace(".", ",")} ${ok(eq.gaa != null ? x.gaa <= eq.gaa : null)}</td>
+        <td>${x.min ?? "–"} (${x.pmin ?? "–"}) ${ok(x.pmin != null ? x.pmin >= 1800 : null)}</td></tr>`).join("")}</tbody></table></div>
+      <p class="match">Bonusy „A” bramkarza na kontrakcie debiutanta: min. 1800 minut, 20 zwycięstw (min. 30 min w meczu), shutouty, skuteczność obron i GAA na poziomie mediany bramkarzy z 25+ meczami, drużyna gwiazd debiutantów, Mecz Gwiazd. Mediany liczone z bieżącego sezonu (bramkarze z ≥ 35% meczów drużyny) – na koniec sezonu się zmienią.</p>`
+      : `<p class="match">Brak danych bramkarzy.</p>`}`;
+}
+
 // ======================= TABELA I MOTYWACJA =======================
 const motT = t => ((M.mot || {}).teams || {})[t] || null;
 const poT = t => ((M.po || {}).teams || {})[t] || null;
+const hiT = t => ((M.hist || {}).teams || {})[t] || null;
+const PO_CELL = {0: ["–", "miss"], 1: ["R1", "r1"], 2: ["R2", "r2"], 3: ["KF", "r3"], 4: ["F", "r4"]};
+function poCells(h){
+  return (h.last10 || []).map(x => { const [lab, cls] = x[2] ? ["🏆", "cup"] : PO_CELL[x[1]] || PO_CELL[0];
+    return `<span class="pocell ${cls}" title="${x[0]}: ${x[2] ? "Puchar Stanleya" : x[1] === 0 ? "bez playoff" : x[1] === 4 ? "finał" : x[1] === 3 ? "finał konferencji" : x[1] + ". runda"}">${lab}</span>`; }).join("");
+}
+function histBox(ab){
+  const h = hiT(ab);
+  if(!h) return "";
+  return `${h.anniv ? `<div class="anniv">🎉 ${esc(h.anniv)}</div>` : ""}
+    <div class="match" style="margin:6px 0 2px">Playoff, ostatnie lata: ${poCells(h)}</div>
+    <ul class="hfacts">${h.facts.map(f => `<li>${f[0]} ${esc(f[1])}</li>`).join("")}</ul>`;
+}
 const pct0 = x => Math.round(x * 100) + "%";
 function poDelta(d){
   if(d == null) return "";
@@ -2060,7 +2239,7 @@ function motTeamBox(ab){
     <li>${t.div_pos}. w dywizji ${esc(t.div)} · ${t.conf_pos}. w konferencji ${esc(t.conf)}${!t.in && t.wc_pos ? ` · ${t.wc_pos}. w walce o dziką kartę` : ""}</li>
     <li>${t.pts} pkt w ${t.gp} m. (${t.w}-${t.l}-${t.otl}) · <b>${t.in ? "nad kreską" : "do kreski"} ${sgn(t.gap)} pkt</b>${t.gih ? ` · mecze w zapasie ${sgn(t.gih)}` : ""} · zostało ${t.rem} m.</li>
     <li>ostatnie 10: ${esc(t.l10)} · seria ${esc(t.streak || "–")} · bilans bramek ${sgn(t.gd)}${lot}</li>
-    ${poT(ab) ? `<li>szansa na playoff: <b>${pct0(poT(ab).p)}</b> ${poDelta(poT(ab).d1)} · prognoza ${poT(ab).pts} pkt (${poT(ab).lo}–${poT(ab).hi})</li>` : ""}</ul></div>`;
+    ${poT(ab) ? `<li>szansa na playoff: <b>${pct0(poT(ab).p)}</b> ${poDelta(poT(ab).d1)} · prognoza ${poT(ab).pts} pkt (${poT(ab).lo}–${poT(ab).hi})</li>` : ""}</ul>${histBox(ab)}</div>`;
 }
 function seriesLine(gm){
   const s = gm.series;
@@ -2078,6 +2257,8 @@ function renderTabela(){
   G.sort((x, y) => score(y) - score(x));
   const flags = m => {
     const f = [];
+    if(m.event) f.push(`<span class="mtag win">🎉 ${esc(m.event)}</span>`);
+    [m.away, m.home].forEach(t => { const h = hiT(t); if(h && h.anniv) f.push(`<span class="mtag">🎉 ${esc(t)}: ${esc(h.anniv.split(" (")[0])}</span>`); });
     if(m.four) f.push(`<span class="mtag win">🔥 mecz za 4 punkty</span>`);
     if(m.div) f.push(`<span class="mtag">dywizyjny</span>`); else if(m.conf) f.push(`<span class="mtag">w konferencji</span>`);
     [m.away, m.home].forEach(t => { const x = motT(t); if(!x) return;
@@ -2119,6 +2300,17 @@ function renderTabela(){
     <h3 class="sec">📈 Wyścig o playoff i szanse na awans <span class="match">– playoff: 3 najlepsze w dywizji (np. A1) + 2 dzikie karty (WC1, WC2); podświetlone drużyny grają dziś</span></h3>
     ${M.po ? `<p class="match">Szanse liczone przy każdym raporcie: ${M.po.sims.toLocaleString("pl-PL")} symulacji pozostałych ${M.po.games_left} meczów sezonu (siła drużyn z bilansu bramek i punktów, przewaga lodowiska, dogrywki). „Zmiana” = różnica w punktach procentowych względem poprzedniego dnia i tygodnia.</p>` : ""}
     ${confs.map(confTable).join("")}
+    ${M.hist ? (() => {
+      const H = M.hist.teams, years = (Object.values(H).find(h => h && h.last10.length === 10) || {last10: []}).last10.map(x => x[0]);
+      const jub = Object.entries(H).filter(([t, h]) => h && h.anniv);
+      const row = t => { const h = H[t]; if(!h) return ""; return `<tr class="${todayTeams.has(t) ? "today" : ""}"><td><b>${esc(t)}</b></td><td>${poCells(h)}</td><td class="match" style="white-space:normal">${esc((h.facts.find(f => ["✅", "⛔", "🏆", "❗"].includes(f[0])) || h.facts[0] || ["", ""])[1])}</td></tr>`; };
+      return `<h3 class="sec">🏛️ Historia playoff klubów <span class="match">– ostatnie ${years.length} lat (${years[0] || ""}–${years[years.length - 1] || ""}): R1/R2 = runda, KF = finał konferencji, F = finał, 🏆 = Puchar; dane od ${M.hist.from}</span></h3>
+        ${jub.length ? `<p class="match">🎉 Jubileusze w tym sezonie: ${jub.map(([t, h]) => `<b>${esc(t)}</b> – ${esc(h.anniv)}`).join(" · ")}</p>` : ""}
+        ${confs.map(c => `<h4 style="margin:12px 0 6px">Konferencja ${c === "E" ? "Wschodnia" : c === "W" ? "Zachodnia" : esc(c)}</h4>
+          <div class="bdwrap"><table class="mtab"><thead><tr><th>Drużyna</th><th>Playoff po kolei</th><th>Najważniejsze</th></tr></thead><tbody>
+          ${T.filter(t => t.conf === c).sort((a, b) => a.t.localeCompare(b.t)).map(t => row(t.t)).join("")}</tbody></table></div>`).join("")}`;
+    })() : ""}
+
     <h3 class="sec">🎲 Loteria draftu <span class="match">– 16 drużyn spoza playoff od najgorszej (procent punktów)</span></h3>
     <div class="bdwrap"><table class="mtab"><thead><tr><th>Od końca</th><th>Drużyna</th><th>% pkt</th><th>Pkt</th><th>Zostało</th><th>Szansa w 1. losowaniu</th><th>Sytuacja</th></tr></thead><tbody>
       ${lot.map(t => `<tr class="${todayTeams.has(t.t) ? "today" : ""}"><td>${t.lot}</td><td><b>${esc(t.t)}</b></td><td>${(t.pp * 100).toFixed(1).replace(".", ",")}</td><td>${t.pts}</td><td>${t.rem}</td><td>${String(t.lot_odds).replace(".", ",")}%</td><td>${motTag(t)}</td></tr>`).join("")}</tbody></table></div>
@@ -2152,6 +2344,7 @@ function renderOkazje(){
     <div class="whenpl">Urodziny ${usDay(M.date)} (data meczu w Ameryce) · u nas: ${esc(plWhen(gameUtc(r)) || r.time)}</div>
     ${bdaySummary(r)}
     ${r.bday.gp ? `<details class="bdmore"${r.bday.gp <= 4 ? " open" : ""}><summary>Mecze w dniu urodzin (${r.bday.gp})</summary>${bdayLog(r)}</details>` : ""}
+    ${nearBlock(r.bday, r.bday.gp <= 4)}
     <div class="mtags" style="margin-top:10px">${["g","a","p"].map(k => `<span class="mtag">${MS_MK[k]} dziś <b>${pc(r.m[k].p1)}</b></span>`).join("")}<span class="mtag">Hat-trick <b>${pc(Math.max(0, 1 - Math.exp(-r.m.g.lam) * (1 + r.m.g.lam + r.m.g.lam ** 2 / 2)))}</b></span></div>
     <div class="pick-odds">${slipBtn(r, "g", true)}${slipBtn(r, "p", true)}</div>
     ${aiAny(r, ["g", "p"])}

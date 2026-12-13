@@ -42,6 +42,8 @@ import fatigue
 import rink as rink_mod
 import motivation
 import playoff_sim
+import history as history_mod
+import stars as stars_mod
 
 try:
     import requests
@@ -851,6 +853,8 @@ def write_csv(rows, path: Path):
 
 
 LAST_BNEXT = None   # nadchodzące urodziny (special.upcoming) – do strony
+LAST_STARS = None   # gwiazdy, rekordy, wyścigi o trofea (stars.build) – do strony
+LAST_HIST = None    # historia klubów i jubileusze (history.for_teams) – do strony
 LAST_PO = None      # szanse na playoff (playoff_sim.run) – do strony
 LAST_MOT = None     # tabela i motywacja (motivation.for_games) – do strony
 RINK = {}           # efekt hali na SOG (rink.factors) – liczony w analyse_day
@@ -880,6 +884,8 @@ def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, c
         "rink": RINK or None,
         "mot": LAST_MOT,
         "po": LAST_PO,
+        "hist": LAST_HIST,
+        "stars": LAST_STARS,
         "goalies": {t: v for t, v in LAST_GOALIES.items() if v},
         "th2h": {str(k): v for k, v in LAST_TEAM_H2H.items()},
         "th2h_from": season_label(season_minus(season, TEAM_H2H_SEASONS - 1)),
@@ -1320,12 +1326,25 @@ def main(argv=None):
         LAST_BNEXT = special.upcoming(http, day, get_schedule, get_roster, season_of(dt.date.today()), a.workers)
     except Exception as e:  # urodziny i jubileusze nie mogą zablokować raportu
         print(f"  ! Okazje (urodziny/jubileusze) pominięte: {e}", file=sys.stderr)
-    global LAST_PO
+    global LAST_PO, LAST_HIST, LAST_STARS
     try:
         if season_of(day) >= season_of(dt.date.today()):
             LAST_PO = playoff_sim.run(http, day, season_of(day), (site / "playoff_odds.json") if site else None)
     except Exception as e:  # symulacja nie może zablokować raportu
         print(f"  ! szanse na playoff pominięte: {e}", file=sys.stderr)
+    try:
+        teams = sorted((LAST_MOT or {}).get("teams", {}) or {t for g in games for t in (g["awayTeam"]["abbrev"], g["homeTeam"]["abbrev"])})
+        LAST_HIST = history_mod.for_teams(http, teams, dt.date.today(), season_of(day))
+        if LAST_HIST:
+            print(f"Historia klubów: {len(teams)} drużyn, playoff {LAST_HIST['from']}–{LAST_HIST['last']}")
+    except Exception as e:
+        print(f"  ! historia klubów pominięta: {e}", file=sys.stderr)
+    try:
+        if season_of(day) >= season_of(dt.date.today()):
+            tgp = {t: v.get("gp") for t, v in ((LAST_MOT or {}).get("teams") or {}).items()}
+            LAST_STARS = stars_mod.build(http, day, season_of(day), tgp, motivation.games_in_season(season_of(day)))
+    except Exception as e:
+        print(f"  ! gwiazdy pominięte: {e}", file=sys.stderr)
     if site:
         write_status(site, day, len(games))
     if elc_rows:
