@@ -1069,7 +1069,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     import numpy as np
     global CALIB
     saved, CALIB = CALIB, None
-    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "ha", "ret", "ht5", "g2r", "bd", "rv", "hto", "fat", "fat_o", "alt", "rink", "mot", "mot_o")}
+    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "ha", "ret", "ht5", "g2r", "h2g", "h2a", "h2p", "bd", "rv", "hto", "fat", "fat_o", "alt", "rink", "mot", "mot_o")}
     names = []
     TT = []                                       # totale: (data, rodzina, prognoza surowa, wynik)
     day = start
@@ -1103,6 +1103,13 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
                 cols["ha"].append(r["streak"].get("hot_a", 0))
                 cols["ret"].append(float((r.get("ret") or {}).get("missed") or 0) if r.get("ret") else 0.0)
                 hk = r.get("htk") or {}
+                for col, fn in (("h2g", lambda x: x[4] > 0), ("h2a", lambda x: x[5] > 0), ("h2p", lambda x: x[4] + x[5] > 0)):
+                    n_run = 0
+                    for x in r.get("h2h_log") or []:
+                        if not fn(x):
+                            break
+                        n_run += 1
+                    cols[col].append(float(n_run))
                 cols["ht5"].append(float(hk.get("ht", 0)))
                 cols["g2r"].append(float(hk.get("r5", 0)))
                 cols["luck"].append(r["luck"]["diff"])
@@ -1164,6 +1171,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     report_mega_streaks(D, P)
     report_returns(D, P)
     report_hattricks(D, cal)
+    report_h2h_streaks(D, P)
     report_birthday(D, P)
     report_revenge(D, P)
     report_hometown(D, P)
@@ -1274,6 +1282,25 @@ def report_hometown(D, P):
     print("Wskaźnik = faktycznie / prognoza modelu. Jeśli 1,00 mieści się w przedziale ±, „dom” nic nie dodaje.")
     _flag_table(P, [(f"rodzinne miasto (≤ {places.HOME_KM} km)", h == 2), (f"blisko domu (≤ {places.NEAR_KM} km)", h == 1),
                     ("wszystkie mecze „w domu”", h > 0), ("pozostałe mecze", h == 0)])
+
+
+def report_h2h_streaks(D, P):
+    """Serie z dzisiejszym rywalem (kolejne mecze H2H z golem / asystą / punktem): czy dają coś ponad model (×H2H)?"""
+    print("\n=== SERIE H2H – KOLEJNE MECZE Z TYM RYWALEM ===")
+    print("Wskaźnik = faktycznie / prognoza. > 1 = seria z rywalem daje więcej, niż model już zakłada.")
+    print(f"  {'Grupa':<40}{'N':>7}{'Prognoza':>11}{'Faktycznie':>12}{'Wskaźnik':>10}{'±':>8}")
+    for lab, key, col in (("Gol 1+", "Gol 1+", "h2g"), ("Asysta 1+", "Asysta 1+", "h2a"), ("Punkt 1+", "Punkt 1+", "h2p")):
+        p, y = P[key]
+        h = D[col]
+        for name, m in ((f"{lab}: bez serii H2H", h == 0), (f"{lab}: seria H2H 1–2", (h >= 1) & (h <= 2)),
+                        (f"{lab}: seria H2H 3–4", (h >= 3) & (h <= 4)), (f"{lab}: seria H2H 5+", h >= 5)):
+            n = int(m.sum())
+            if n < 30:
+                print(f"  {name:<40}{n:>7}   (za mało danych)")
+                continue
+            pm, ym = float(p[m].mean()), float(y[m].mean())
+            se = (pm * (1 - pm) / n) ** 0.5 / pm if pm > 0 else 0
+            print(f"  {name:<40}{n:>7}{pm * 100:>10.1f}%{ym * 100:>11.1f}%{ym / pm if pm else 0:>10.2f}{1.96 * se:>8.2f}")
 
 
 def report_hattricks(D, cal):

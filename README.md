@@ -343,3 +343,8 @@ Zrób to przed postawieniem prawdziwych pieniędzy na podstawie modelu. Zastrze�
 - Bójka w meczu: Poisson, μ = średnia ligi × bójki w meczach gospodarza × bójki w meczach gościa × historia pary; kalibracja μ = a·μᵇ.
 - Kalibracja przy każdym przebiegu: każdy mecz z 2 sezonów prognozowany tylko z wcześniejszych → skala i rozrzut (ujemny dwumianowy; minuty kar w jednostkach po 2 min) oraz tabela „Co naprawdę podnosi kary” (rywal z dywizji, bójka/major w ostatnim meczu pary, wysoka porażka, B2B).
 - Na stronie: linie ponad/poniżej z kursem fair, szansa na bójkę, okoliczności, zawodnicy do bójek w składzie (z bójkami przeciw dzisiejszemu rywalowi), ostatnie mecze pary i tabela drużyn.
+
+## Serie H2H z dzisiejszym rywalem
+- Seria H2H = kolejne mecze przeciw dzisiejszemu rywalowi (od najnowszego) z golem, z asystą i z punktem (gol lub asysta); sezon zasadniczy od 2021/22.
+- Widać ją: na kartach zawodnika (dla rynku z aktywnej zakładki), w szybkim H2H (wszystkie trzy), jako kolumnę i sortowanie „Seria H2H”, w Typach dnia („🔁 Serie H2H z dzisiejszym rywalem”: gol 3+, asysta 4+, punkt 5+) i jako argument „za” w Na warsztat (gol 3+, asysta/punkt 5+).
+- Backtest → „SERIE H2H”: czy seria z rywalem daje coś ponad model (który już liczy ×H2H).

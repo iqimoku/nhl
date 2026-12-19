@@ -1044,6 +1044,7 @@ function cols(){
           : `<span class="${today?"vtoday":"match"}">${lab} ${m==="s" ? n2(f.s/f.gp,1)+"/m" : f[m]+" "+L} · ${f.gp} m</span>`;
         return one(fh, "🏠", r.home) + "<br>" + one(fa, "✈", !r.home);
       }},
+    {k:"h2hrun", t:`Seria H2H (${L})`, v:r=> (r.h2h_log||[]).length ? h2hRun(r, m) : -1, h:r=> (r.h2h_log||[]).length ? `<b class="${h2hRun(r, m) >= 3 ? "ev-good" : ""}">${h2hRun(r, m)}</b> <span class="match">/ ${(r.h2h_log||[]).length}</span>` : "–"},
     {k:"hot", t: m==="s" ? "Seria 3+ SOG" : `Seria z ${L}`, v:r=>r.streak ? (r.streak["hot_"+m] || 0) : -1, h:r=>{
       if(!r.streak) return "–";
       const cur = r.streak["hot_"+m] || 0, mx = r.streak["hot_"+m+"_max"];
@@ -1101,7 +1102,7 @@ function playerCard(r, i){
       <span>TOI <b>${n2(r.toi,1)}</b>${t ? ` <span class="${t.diff<=-1.5?"down":t.diff>=1.5?"up":""}">${t.diff>0?"+":""}${n2(t.diff,1)}</span>` : ""}</span>
       <span>forma: ${flab} w <b>${f[fk] ?? 0}/${f.gp || 0}</b></span>
       ${(r.streak && (r.streak["hot_" + st.m] || 0) >= 2) ? `<span>seria z ${st.m === "s" ? "3+ SOG" : flab}: <b>${r.streak["hot_" + st.m]} m</b> (rekord ${r.streak["hot_" + st.m + "_max"]})</span>` : ""}
-      <span>H2H ${esc(r.opp)}: ${flab} w <b>${h[fk] ?? 0}/${h.gp || 0}</b></span>
+      <span>H2H ${esc(r.opp)}: ${flab} w <b>${h[fk] ?? 0}/${h.gp || 0}</b>${h2hRun(r, st.m) >= 2 ? ` · seria H2H ${H2LAB[st.m]}: <b class="ev-good">${h2hRun(r, st.m)} m</b>` : ""}</span>
       ${og}
     </div>
   </article>`;
@@ -1129,7 +1130,7 @@ function renderSortbar(C, sc){
   const main = C.find(c => c.main);
   const want = [
     [main.k, st.m === "s" ? "Szansa 3+" : "Szansa"], ["lam", "Oczekiwane"], ["f10", "Forma 10"],
-    ["h2h", "H2H z rywalem"], ["toi", "Czas gry"], ["hot", st.m === "s" ? "Seria 3+ SOG" : "Seria z " + {g:"golem",a:"asystą",p:"punktem"}[st.m]], ["streak", "Seria bez"], ["luck", "Pech/fart"],
+    ["h2h", "H2H z rywalem"], ["h2hrun", "Seria H2H"], ["toi", "Czas gry"], ["hot", st.m === "s" ? "Seria 3+ SOG" : "Seria z " + {g:"golem",a:"asystą",p:"punktem"}[st.m]], ["streak", "Seria bez"], ["luck", "Pech/fart"],
     ["opp", "Obrona rywala"], ["name", "Nazwisko"],
   ].filter(([k]) => C.some(c => c.k === k));
   $("#sortbar").innerHTML = `<span class="sblab">Sortuj:</span>` + want.map(([k, lab]) => {
@@ -1421,6 +1422,8 @@ function reasons(r, k){
     const tp = (M.ppt || {})[r.opp];
     if(tp && tp.pk_rank >= 25 && (r.pp.st === "pp1" || r.pp.st === "up")) plus.push(`słabe osłabienia rywala (PK ${pct1(tp.pk)}, ${tp.pk_rank}. w lidze)`);
   }
+  const h2r = h2hRun(r, k);
+  if(k !== "s" && h2r >= (k === "g" ? 3 : 5)) plus.push(`seria H2H: ${TOP_MK[k].name.toLowerCase()} w ${h2r} kolejnych meczach z ${r.opp}`);
   const hk = (r.streak || {})["hot_" + k] || 0;
   if(hk >= 5) plus.push(`seria: ${k === "s" ? "3+ SOG" : TOP_MK[k].name.toLowerCase()} w ${hk} meczach z rzędu`);
   const fo = fatOf(r.opp), fm = fatOf(r.team);
@@ -1486,6 +1489,21 @@ function pickCard(r, k, why){
   </div>`;
 }
 
+// seria H2H: kolejne mecze z dzisiejszym rywalem (od najnowszego) z golem / asystą / punktem (gol lub asysta)
+const H2K = {g: x => x[4] > 0, a: x => x[5] > 0, p: x => x[4] + x[5] > 0, s: x => x[6] >= 3};
+function h2hRun(r, k){
+  const L = r.h2h_log || [], f = H2K[k] || H2K.p;
+  let n = 0;
+  for(const x of L){ if(f(x)) n++; else break; }
+  return n;
+}
+const H2LAB = {g: "z golem", a: "z asystą", p: "z punktem", s: "z 3+ SOG"};
+function h2hRuns(r){
+  const gp = (r.h2h_log || []).length;
+  if(!gp) return "";
+  return ["g", "a", "p"].map(k => { const n = h2hRun(r, k);
+    return `<span class="${n >= 3 ? "ev-good" : ""}">${H2LAB[k].replace("z ", "")} <b>${n}</b></span>`; }).join(" · ") + ` <span class="match">(z ${gp} m. H2H)</span>`;
+}
 function quickH2H(r, k){
   const h = r.h2h || {};
   if(!h.gp) return `<div class="qh2h"><b>H2H vs ${esc(r.opp)}:</b> brak meczów</div>`;
@@ -1493,12 +1511,12 @@ function quickH2H(r, k){
   const venue = r.home ? "🏠 u siebie" : "✈ na wyjeździe";
   const main = k === "s"
     ? `${n2(h.s / h.gp, 1)} SOG/m · 3+ w ${h.hs} z ${h.gp}`
-    : `${h.g} G · ${h.a} A w ${h.gp} m (gol w ${h.hg}, punkt w ${h.hp})`;
+    : `${h.g} G · ${h.a} A w ${h.gp} m (gol w ${h.hg}, asysta w ${h.ha ?? "?"}, punkt w ${h.hp})`;
   const ven = !v.gp ? `${venue}: brak` : (k === "s"
     ? `${venue}: ${n2(v.s / v.gp, 1)} SOG/m`
     : `${venue}: ${v.g} G · ${v.a} A w ${v.gp} m`);
   const gk = r.og ? `<br>🥅 <b>${esc(r.og.name)}</b> ${svf(r.og.sv)} <span class="match">· ${esc(r.og.how)}</span>` : "";
-  return `<div class="qh2h"><b>H2H vs ${esc(r.opp)}:</b> ${main}<br><span class="match">dziś ${ven}</span>${gk}</div>`;
+  return `<div class="qh2h"><b>H2H vs ${esc(r.opp)}:</b> ${main}<br>🔁 seria H2H: ${h2hRuns(r)}<br><span class="match">dziś ${ven}</span>${gk}</div>`;
 }
 function openPlayer(id){
   const r = R.find(x => x.id === id);
@@ -2369,11 +2387,7 @@ function teamRank(t){
   if(!T.length) return null;
   return T.slice().sort((a, b) => b.pp - a.pp).findIndex(x => x.t === t) + 1;
 }
-function toiTrend(r){
-  const L = r.f10_log || [];
-  if(L.length < 6) return null;
-  return L.slice(0, 5).reduce((s, x) => s + x[7], 0) / 5 - L.slice(5).reduce((s, x) => s + x[7], 0) / L.slice(5).length;
-}
+function toiDiff(r){ const t = toiTrend(r); return t ? t.diff : null; }   // różnica minut: 5 ost. vs 5 wcześniejszych
 function coverage(r, d){
   const p = d.k === "p" ? r.m.p.p1 : r.m[d.k].p1, why = [], warn = [];
   let sc = 0;
@@ -2383,7 +2397,7 @@ function coverage(r, d){
   if(r.pps && r.pps.p >= 8 && r.pps.ppp / r.pps.p >= 0.35 && d.k !== "g") why.push(`${Math.round(r.pps.ppp / r.pps.p * 100)}% punktów z przewag`);
   const tr = teamRank(r.team);
   if(tr && tr <= 10){ sc += 1; why.push(`mocna drużyna (${tr}. w lidze)`); } else if(tr && tr >= 25) warn.push(`słaba drużyna (${tr}. w lidze)`);
-  const big = r.pos === "D" ? 21 : 17, tt = toiTrend(r);
+  const big = r.pos === "D" ? 21 : 17, tt = toiDiff(r);
   if((r.toi || 0) >= big && (tt == null || tt > -1)){ sc += 1; why.push(`dużo minut (${n2(r.toi, 1)} min)`); }
   if(tt != null && tt <= -1.5){ sc -= 1; warn.push(`minuty spadają (${n2(tt, 1)} min)`); }
   if(d.k === "g" && r.luck && r.luck.diff >= 1.5){ sc -= 1; warn.push(`gole ponad strzały (+${n2(r.luck.diff, 1)} – szczęście)`); }
@@ -2739,6 +2753,26 @@ function renderTop(){
     })()}
 
     ${(() => {
+      // serie H2H z dzisiejszym rywalem: gol 3+, asysta 4+, punkt 5+ kolejnych meczów
+      const MIN = {g: 3, a: 4, p: 5};
+      const L = active.map(r => { const runs = {g: h2hRun(r, "g"), a: h2hRun(r, "a"), p: h2hRun(r, "p")};
+          const ks = ["g", "a", "p"].filter(k => runs[k] >= MIN[k]);
+          if(!ks.length) return null;
+          const best = ks.sort((x, y) => runs[y] / MIN[y] - runs[x] / MIN[x])[0];
+          return {r, runs, best, sc: runs[best] / MIN[best]}; }).filter(Boolean)
+        .sort((x, y) => y.sc - x.sc || y.r.m[y.best].p1 - x.r.m[x.best].p1).slice(0, 15);
+      if(!L.length) return "";
+      return `<h3 class="sec">🔁 Serie H2H z dzisiejszym rywalem <span class="match">– kolejne mecze przeciw temu rywalowi (od najnowszego): gol ${MIN.g}+, asysta ${MIN.a}+, punkt ${MIN.p}+; sezon zasadniczy od ${esc(M.h2h_from || "")}</span></h3>
+        <div class="tbox">${L.map(({r, runs, best}) => { const h = r.h2h || {}, k = best;
+          return `<div class="rvrow">${avatar(r, 40)}<div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="pos">${esc(r.pos)}</span>
+              ${["g", "a", "p"].filter(x => runs[x] >= MIN[x]).map(x => `<span class="mtag win">🔁 ${runs[x]} m. ${H2LAB[x]}</span>`).join(" ")}
+              <small>${esc(r.team)} ${r.home ? "vs" : "@"} ${esc(r.opp)} · ${esc(r.time)} · H2H: ${h.g ?? 0} G, ${h.a ?? 0} A w ${h.gp ?? 0} m. (gol w ${h.hg ?? 0}, asysta w ${h.ha ?? "?"}, punkt w ${h.hp ?? 0})</small>
+              <small>Serie: ${h2hRuns(r)} · model uwzględnia H2H ×${n2(r.m[k].h2h_f)} (${TOP_MK[k].name.toLowerCase()})</small></div>
+            <div class="rvp">${["g", "a", "p"].map(x => `<div><small>${TOP_MK[x].name}</small><b class="${x === k ? "ev-good" : ""}">${pc(r.m[x].p1)}</b><small>fair ${fair(r.m[x].p1)}</small></div>`).join("")}${slipBtn(r, k, true)}</div></div>`; }).join("")}</div>
+        <p class="match">Model już bierze historię z rywalem pod uwagę (×H2H, ograniczone do 0,80–1,25, bo próba jest mała), więc procent obok jest „uczciwy”. Czy sama seria H2H daje coś ponad to, sprawdza backtest – sekcja <i>SERIE H2H</i>.</p>`;
+    })()}
+
+    ${(() => {
       if(!M.fat) return "";
       const G = M.games.filter(g => !st.game || String(g.id) === st.game).map(g => {
         const [a, h] = g.label.split(" @ ");
@@ -2786,7 +2820,7 @@ function renderTop(){
         const back = T.filter(r => r.ret && !r.inactive && big(r));
         const out = T.filter(r => r.inactive && ((r.ret && r.ret.season && r.ret.missed >= 1 && r.ret.missed <= 25) || r.lu === "out") && big(r));
         if(!back.length && !out.length) return "";
-        const gain = T.filter(r => !r.inactive && !r.ret && ((toiTrend(r) ?? 0) >= 1 || (r.pp && r.pp.st === "up"))).sort((a, b) => b.m.p.p1 - a.m.p.p1).slice(0, 4);
+        const gain = T.filter(r => !r.inactive && !r.ret && ((toiDiff(r) ?? 0) >= 1 || (r.pp && r.pp.st === "up"))).sort((a, b) => b.m.p.p1 - a.m.p.p1).slice(0, 4);
         const r0 = T[0];
         const ppl = L => L.map(r => `<a href="#" class="plink" data-id="${r.id}">${esc(r.name)}</a>`).join(", ");
         return `<div class="fgame"><div class="fh"><b>${esc(t)} <span class="match">${r0.home ? "vs" : "@"} ${esc(r0.opp)} · ${esc(r0.time)}</span></b></div>
