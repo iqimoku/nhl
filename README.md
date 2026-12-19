@@ -228,6 +228,7 @@ Dane pochodzą z API statystyk NHL (`stars.py`): sezon, suma kariery i bramkarze
 - **Pościg za rekordami sezonu:** punkty (215, Gretzky), gole (92), asysty (163), punkty i gole obrońcy (139 Orr, 48 Coffey), punkty i gole debiutanta (132 i 76, Selänne), zwycięstwa bramkarza (48, Brodeur i Holtby), shutouty (15 w erze nowożytnej, 22 wszech czasów). Przy każdym rekordzie: lider, tempo i pasek postępu. Do tego wykres punktów lidera narastająco w porównaniu z Gretzkym w sezonie 1985/86.
 - **Serie z punktem** zawodników grających dziś, na tle rekordu 51 meczów.
 - **Rekordy kariery w zasięgu:** zawodnicy z dzisiejszych meczów, którzy idą na swój najlepszy sezon w NHL w punktach, golach albo asystach. Warunek: co najmniej 2 wcześniejsze sezony i 10+ meczów w tym sezonie. Status: 🚀 już pobił rekord kariery / w tempie / blisko. W oknie zawodnika jest tabela „Rekordy kariery w sezonie”: najlepszy sezon w każdej kategorii, ten sezon, tempo na 84 mecze i ile brakuje do pobicia. Na karcie zawodnika pojawia się odznaka 🚀.
+- **Mega serie – czy mają pokrycie?** Serie zawodników grających dziś: punkt 5+, asysta 5+, gol 3+ meczów z rzędu. Przy każdej serii sprawdzamy, czy tłumaczą ją rola i okoliczności: wysoka szansa z modelu, PP1 i udział punktów z przewag, mocna drużyna, dużo minut, rywal bez szans albo w B2B. Patrzymy też na sygnały ostrzegawcze: spadek minut, wypadnięcie z PP1, gole ponad strzały, czyli szczęście. Etykiety: ✅ seria z pokryciem / 🟡 częściowe / ⚠️ seria na fali. Do tego szansa na kontynuację dziś i „jeszcze 3 mecze z rzędu” oraz kurs minimalny, bo serie są przepłacane. Backtest w sekcji *MEGA SERIE* porównuje serie 5–7, 8–11 i 12+ meczów (z pokryciem i na fali) z prognozą modelu.
 - **Wyścigi o trofea, top 5:** punkty, gole, asysty, obrońcy, centrzy, skrzydłowi, debiutanci, a dla bramkarzy zwycięstwa, shutouty i skuteczność obron. Przy grających dziś jest szansa z modelu i przycisk do kuponu.
 - **Lista wszech czasów:** kto jest o krok od wyprzedzenia kolejnego zawodnika w historii NHL (top 250 w punktach, golach i asystach), z szansą, że zrobi to dziś.
 - **Młodzi bramkarze, bonusy „A”:** kandydaci do 25 lat, czyli prawdopodobne kontrakty debiutanckie (API ich nie podaje, więc trzeba sprawdzić na PuckPedii). Przy każdym: postęp i prognoza na 20 zwycięstw, 1800 minut, shutouty, skuteczność obron i GAA względem mediany.
@@ -317,3 +318,16 @@ Zrób to przed postawieniem prawdziwych pieniędzy na podstawie modelu. Zastrze�
 - **Linie i przewagi.** Awans do 1. linii albo 1. formacji przewagi szybko zmienia szanse, a model wychwytuje to dopiero po kilku meczach (przez czas na lodzie).
 - **Sezon zasadniczy.** Liczony jest tylko sezon zasadniczy; mecze play-off nie trafiają do historii.
 - **Szacunki, nie pewniki.** Nawet najlepszy zawodnik strzela gola w mniej niż połowie meczów.
+
+
+## Potwierdzone składy i powroty (lineup.py)
+- Ok. godzinę przed meczem NHL publikuje skład meczowy (gamecenter → play-by-play → rosterSpots). Dodatkowe przebiegi o 23:30 i 01:30 UTC (00:30 i 02:30 w Polsce) go pobierają:
+  zawodnik w składzie po przerwie → wraca do list i Typów dnia (✅ wraca – w składzie), aktywny zawodnik spoza składu → odpada (⛔). Przy meczu pojawia się „✅ skład”.
+- Bezpiecznik: skład uznajemy tylko, gdy drużyna ma 16–20 zawodników z pola i 1–3 bramkarzy (inaczej to jeszcze pełna kadra).
+- Przebiegi nocne (przed 9:00 w Polsce) liczą mecze z poprzedniej daty – tej, którą mecze mają na stronie.
+- Typy dnia → „🔄 Powroty i absencje – zmiany ról”: kto wraca, kogo brakuje, kto zyskał minuty/PP1 albo może je stracić.
+- Backtest → „POWROTY – PIERWSZY MECZ PO PRZERWIE”: faktycznie / prognoza dla przerw 2–4, 5–9 i 10+ meczów.
+
+## Odporność na awarie API
+- Gdy serwer NHL odmawia albo nie odpowiada, `Http.get` bierze starszą kopię z cache (komunikat „używam kopii z cache” w logu) zamiast wyłączać całą sekcję.
+- `docs/stars_last.json` – ostatnia udana wersja zakładki Gwiazdy; jeśli API statystyk zawiedzie, zakładka pokazuje te dane z ostrzeżeniem i datą.

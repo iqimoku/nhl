@@ -45,6 +45,7 @@ import playoff_sim
 import history as history_mod
 import stars as stars_mod
 import totals as totals_mod
+import lineup as lineup_mod
 
 try:
     import requests
@@ -90,6 +91,9 @@ LAST_TEAM_H2H = {}                           # H2H drużyn dla meczów dnia (do 
 
 
 # ---------------------------------------------------------------- HTTP + cache
+_NOFETCH = object()
+
+
 class Http:
     def __init__(self, cache_dir: Path):
         self.cache = Path(cache_dir)
@@ -114,7 +118,7 @@ class Http:
                     return json.loads(p.read_text(encoding="utf-8"))
                 except Exception:
                     pass
-        last_err = None
+        last_err, data = None, _NOFETCH
         for attempt in range(5):
             try:
                 r = self._session().get(url, timeout=25)
@@ -129,10 +133,26 @@ class Http:
                 last_err = f"HTTP {r.status_code}"
                 time.sleep(2.0 * (attempt + 1))
                 continue
-            r.raise_for_status()
-            data = r.json()
+            if r.status_code >= 400:
+                last_err = f"HTTP {r.status_code}"
+                break
+            try:
+                data = r.json()
+            except ValueError:
+                last_err = "odpowiedź nie jest JSON-em"
+                time.sleep(1.5 * (attempt + 1))
+                continue
             break
-        else:
+        if data is _NOFETCH:
+            # serwer nie odpowiada albo odmawia: starsza kopia z cache jest lepsza niż pusta sekcja
+            if p.exists():
+                try:
+                    old = json.loads(p.read_text(encoding="utf-8"))
+                    print(f"  ! {url[:100]} – {last_err}; używam kopii z cache sprzed "
+                          f"{(time.time() - p.stat().st_mtime) / 3600:.0f} h", file=sys.stderr)
+                    return old
+                except Exception:
+                    pass
             raise RuntimeError(f"Nie udało się pobrać {url}: {last_err}")
         p.write_text(json.dumps(data), encoding="utf-8")
         return data
@@ -859,6 +879,7 @@ def write_csv(rows, path: Path):
 
 
 LAST_BNEXT = None   # nadchodzące urodziny (special.upcoming) – do strony
+LAST_LU = {}        # potwierdzone składy meczowe (lineup.fetch) – do strony
 LAST_TOT = None     # totale (totals.build) – do strony
 LAST_STARS = None   # gwiazdy, rekordy, wyścigi o trofea (stars.build) – do strony
 LAST_HIST = None    # historia klubów i jubileusze (history.for_teams) – do strony
@@ -894,6 +915,7 @@ def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, c
         "hist": LAST_HIST,
         "stars": LAST_STARS,
         "tot": LAST_TOT,
+        "lineups": {gid: True for gid in (LAST_LU or {})},
         "goalies": {t: v for t, v in LAST_GOALIES.items() if v},
         "th2h": {str(k): v for k, v in LAST_TEAM_H2H.items()},
         "th2h_from": season_label(season_minus(season, TEAM_H2H_SEASONS - 1)),
@@ -1018,7 +1040,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     import numpy as np
     global CALIB
     saved, CALIB = CALIB, None
-    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "bd", "rv", "hto", "fat", "fat_o", "alt", "rink", "mot", "mot_o")}
+    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "ha", "ret", "bd", "rv", "hto", "fat", "fat_o", "alt", "rink", "mot", "mot_o")}
     names = []
     TT = []                                       # totale: (data, rodzina, prognoza surowa, wynik)
     day = start
@@ -1049,6 +1071,8 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
                 cols["sp"].append(r["streak"]["p"])
                 cols["hg"].append(r["streak"]["hot_g"])
                 cols["hp"].append(r["streak"]["hot_p"])
+                cols["ha"].append(r["streak"].get("hot_a", 0))
+                cols["ret"].append(float((r.get("ret") or {}).get("missed") or 0) if r.get("ret") else 0.0)
                 cols["luck"].append(r["luck"]["diff"])
                 cols["bd"].append(1.0 if special.is_birthday(r.get("birth", ""), day) else 0.0)
                 rv = r.get("rv")
@@ -1105,6 +1129,8 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     P = calib.probs(D, cal)
     report_streaks(list(zip(D["sg"], D["sp"], D["luck"], P["Gol 1+"][0], P["Punkt 1+"][0],
                             P["Gol 1+"][1], P["Punkt 1+"][1], D["hg"], D["hp"])))
+    report_mega_streaks(D, P)
+    report_returns(D, P)
     report_birthday(D, P)
     report_revenge(D, P)
     report_hometown(D, P)
@@ -1217,6 +1243,42 @@ def report_hometown(D, P):
                     ("wszystkie mecze „w domu”", h > 0), ("pozostałe mecze", h == 0)])
 
 
+def report_returns(D, P):
+    """Pierwszy mecz po przerwie: czy zawodnik gra słabiej, niż przewiduje model (rdza, limit minut)?"""
+    m = D["ret"]
+    print("\n=== POWROTY – PIERWSZY MECZ PO PRZERWIE ===")
+    print("Wskaźnik = faktycznie / prognoza modelu. < 1 = po przerwie gra słabiej, niż model zakłada (warto obciąć szansę).")
+    _flag_table(P, [("przerwa 2–4 mecze", (m >= 2) & (m <= 4)), ("przerwa 5–9 meczów", (m >= 5) & (m <= 9)),
+                    ("przerwa 10+ meczów", m >= 10), ("bez przerwy", m == 0)])
+
+
+def report_mega_streaks(D, P):
+    """Długie serie: czy po serii 5+ meczów zawodnik trafia częściej, niż przewidział model – osobno dla serii
+    „z pokryciem” (wysoka szansa z modelu = rola, przewagi, minuty) i „na fali” (niska szansa)."""
+    print("\n=== MEGA SERIE – KONTYNUACJA VS MODEL ===")
+    print("Wskaźnik = faktycznie / prognoza. > 1 = seria daje więcej, niż model zakłada; ~1 = model już wszystko wie.")
+    for lab, key, col, hi in (("Punkt 1+", "Punkt 1+", "hp", 0.55), ("Asysta 1+", "Asysta 1+", "ha", 0.40), ("Gol 1+", "Gol 1+", "hg", 0.35)):
+        p, _ = P[key]
+        h = D[col]
+        bands = [("3–4", (h >= 3) & (h <= 4))] if col == "hg" else []
+        bands += [("5–7", (h >= 5) & (h <= 7)), ("8–11", (h >= 8) & (h <= 11)), ("12+", h >= 12)]
+        groups = []
+        for bl, bm in bands:
+            groups.append((f"{lab}: seria {bl}, z pokryciem", bm & (p >= hi)))
+            groups.append((f"{lab}: seria {bl}, na fali", bm & (p < hi)))
+        groups.append((f"{lab}: bez serii", h == 0))
+        print(f"  {'Grupa':<40}{'N':>7}{'Prognoza':>11}{'Faktycznie':>12}{'Wskaźnik':>10}{'±':>8}")
+        y = P[key][1]
+        for name, m in groups:
+            n = int(m.sum())
+            if n < 30:
+                print(f"  {name:<40}{n:>7}   (za mało danych)")
+                continue
+            pm, ym = float(p[m].mean()), float(y[m].mean())
+            se = (pm * (1 - pm) / n) ** 0.5 / pm if pm > 0 else 0
+            print(f"  {name:<40}{n:>7}{pm * 100:>10.1f}%{ym * 100:>11.1f}%{ym / pm if pm else 0:>10.2f}{1.96 * se:>8.2f}")
+
+
 def report_birthday(D, P):
     """Czy w dniu urodzin zawodnik trafia częściej, niż przewidział model?"""
     m = D["bd"] > 0.5
@@ -1301,7 +1363,12 @@ def main(argv=None):
         backtest(http, s, e, a.workers, out_dir, base)
         return
 
-    day = dt.date.fromisoformat(a.date) if a.date else dt.datetime.now(TZ_PL).date()
+    if a.date:
+        day = dt.date.fromisoformat(a.date)
+    else:
+        now = dt.datetime.now(TZ_PL)
+        # w nocy (przed 9:00) trwają jeszcze mecze z poprzedniej daty – przebieg „składy” dotyczy właśnie ich
+        day = (now - dt.timedelta(days=1)).date() if now.hour < 9 else now.date()
     site = None
     if a.site:
         site = (base / a.site) if not Path(a.site).is_absolute() else Path(a.site)
@@ -1339,6 +1406,14 @@ def main(argv=None):
             write_status(site, day, 0, nxt)
         return
     print(f"Meczów: {len(games)}, zawodników: {len(rows)}")
+    global LAST_LU
+    try:
+        LAST_LU = lineup_mod.fetch(http, games)
+        if LAST_LU:
+            n_in, n_out = lineup_mod.apply(rows, LAST_LU)
+            print(f"Składy potwierdzone: {len(LAST_LU)} z {len(games)} meczów (powroty do gry: {n_in}, poza składem: {n_out})")
+    except Exception as e:
+        print(f"  ! składy meczowe: {e}", file=sys.stderr)
     global LAST_BNEXT, LAST_PPT
     try:
         LAST_PPT = pp_mod.enrich(http, rows, day, season_of(day))
@@ -1373,6 +1448,18 @@ def main(argv=None):
             LAST_STARS = stars_mod.build(http, day, season_of(day), tgp, motivation.games_in_season(season_of(day)))
     except Exception as e:
         print(f"  ! gwiazdy pominięte: {e}", file=sys.stderr)
+    if site:
+        # ostatnia udana wersja „Gwiazd” – gdy API statystyk zawiedzie, zakładka nie znika
+        keep = Path(site) / "stars_last.json"
+        if LAST_STARS:
+            keep.write_text(json.dumps({"date": day.isoformat(), "stars": LAST_STARS}, ensure_ascii=False), encoding="utf-8")
+        elif keep.exists():
+            try:
+                old = json.loads(keep.read_text(encoding="utf-8"))
+                LAST_STARS = dict(old["stars"], stale=old["date"])
+                print(f"  ! gwiazdy: pokazuję ostatnią udaną wersję z {old['date']}", file=sys.stderr)
+            except Exception:
+                pass
     if site:
         write_status(site, day, len(games))
     if elc_rows:

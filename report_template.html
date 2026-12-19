@@ -894,12 +894,15 @@ function renderReturns(){
       <div class="rinfo">${r.ret.season ? `nie grał w <b>${r.ret.missed}</b> ost. meczach` : `w tym sezonie jeszcze nie grał (${r.ret.missed} m. drużyny)`}<br>
         <span class="match">ostatni mecz: ${lastStr(r.ret.last)}${((M.rchg||{}).added||[]).some(a => a.id === r.id) ? " · <b class='radd'>nowy w składzie</b>" : ""}</span></div>
       <div class="rprob"><b>${pc(r.m.p.p1)}</b><span class="match">punkt, jeśli zagra</span></div>
-      <label class="rtog"><input type="checkbox" data-ret="${r.id}" ${r.retOn ? "checked" : ""}> gra dziś</label>
+      ${r.lu === "in" ? `<span class="rtog ev-good"><b>✅ w składzie meczowym</b></span>`
+        : r.lu === "out" ? `<span class="rtog ev-bad"><b>⛔ poza składem</b></span>`
+        : `<label class="rtog"><input type="checkbox" data-ret="${r.id}" ${r.retOn ? "checked" : ""}> gra dziś</label>`}
     </div>`).join("");
   $("#retbody").innerHTML = `${chg}
     <p class="match rhelp">Zawodnicy w składzie drużyny, którzy ostatnio nie grali (kontuzja, odsunięcie). API NHL nie podaje kontuzji ani składów na mecz,
       więc nie wiadomo, czy dziś zagrają. Gdy wiesz, że wraca (poranny trening, dziennikarze – zwykle ok. 17–19 czasu PL), zaznacz <b>gra dziś</b>:
-      pojawi się w listach i w Typach dnia.</p>
+      pojawi się w listach i w Typach dnia. Ok. godzinę przed meczem NHL publikuje skład meczowy – przebiegi o 00:30 i 02:30 potwierdzają go automatycznie
+      (✅ w składzie / ⛔ poza składem; przy meczu „✅ skład”).</p>
     ${items || `<p class="match">Brak zawodników z przerwą w tych meczach.</p>`}
     ${list.length > RET_SHOW ? `<button class="more" id="retmore">${st.retAll ? "Pokaż tylko 10 najważniejszych" : `Pokaż wszystkich (${list.length})`}</button>` : ""}`;
   const rm = $("#retmore"); if(rm) rm.onclick = () => { st.retAll = !st.retAll; renderReturns(); };
@@ -936,7 +939,7 @@ function chip(id, top, label){
 function renderChips(){
   gamesEl.innerHTML = "";
   gamesEl.appendChild(chip("", "cały dzień", "Wszystkie mecze"));
-  M.games.forEach(g => gamesEl.appendChild(chip(String(g.id), g.time ? g.time + " (PL)" : "", g.label)));
+  M.games.forEach(g => gamesEl.appendChild(chip(String(g.id), (g.time ? g.time + " (PL)" : "") + ((M.lineups || {})[String(g.id)] ? " · ✅ skład" : ""), g.label)));
 }
 renderChips();
 
@@ -1077,7 +1080,7 @@ function playerCard(r, i){
       <div class="pc-id"><a href="#" class="plink pc-name" data-id="${r.id}">${esc(r.name)}</a>
         <div class="pc-meta">${esc(r.pos)}${r.num ? " #" + r.num : ""} · <b>${esc(r.team)}</b> ${r.home ? "vs" : "@"} ${esc(r.opp)} · ${esc(r.time)}</div></div>
       <span class="pc-rank">${i + 1}</span></div>
-    <div class="pc-badges">${r.retOn ? `<span class="retb">🔁 powrót po ${r.ret.missed} m.</span>` : ""}${hotBadge(r)}${ppBadge(r)}${fatBadge(r)}${cbBadge(r)}${rvBadge(r)}${htBadge(r)}${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive ? `<span class="badge">${esc(r.status)}</span>` : ""}</div>
+    <div class="pc-badges">${r.retOn ? `<span class="retb">🔁 powrót po ${r.ret.missed} m.</span>` : ""}${hotBadge(r)}${luBadge(r)}${ppBadge(r)}${fatBadge(r)}${cbBadge(r)}${rvBadge(r)}${htBadge(r)}${bdayBadge(r)}${msBadge(r)}${elcBadge(r)}${histNote(r)}${droughtNote(r)}${r.inactive ? `<span class="badge">${esc(r.status)}</span>` : ""}</div>
     <div class="odds">${MK4.map(([k, lab, fn]) => { const p = fn(r);
       return `<button class="ob ${st.m === k ? "on" : ""} ${p >= HI[k] ? "hi" : ""}" data-id="${r.id}" aria-label="${lab}: ${pc(p)}, kurs fair ${fair(p)}">
         <span>${lab}</span><b>${pc(p)}</b><small>${fair(p)}</small></button>`; }).join("")}</div>
@@ -1903,6 +1906,10 @@ function msList(r){
     : `<div class="msrow"><span>${MS_ICON[m.k]}</span><div class="tn"><b>${esc(m.label)}</b><small>ma ${m.have} · brakuje ${m.need} ${m.need === 1 ? "" : `(dziś potrzeba ${m.need}+)`}</small>${msHist(r, m)}</div>
         <div class="msp"><b>${pc(m.p)}</b><small>fair ${fair(m.p)}</small></div>${m.need === 1 ? slipBtn(r, m.k) : ""}</div>`).join("");
 }
+function luBadge(r){
+  if(r.lu === "in" && r.ret) return `<span class="ppb up" title="Skład meczowy potwierdzony przez NHL – wraca po ${r.ret.missed} m. przerwy">✅ wraca – w składzie</span>`;
+  return "";
+}
 function fatOf(t){ return (M.fat || {})[t] || null; }
 function fatBadge(r){
   const m = fatOf(r.team), o = fatOf(r.opp);
@@ -2255,6 +2262,56 @@ function starChart(c){
     <div class="match"><span style="color:var(--accent)">━</span> ${esc(c.name)}: ${c.cur[last]} pkt po ${last + 1} m.
       ${refAt != null ? ` · <span style="color:var(--gold)">━</span> Gretzky po ${last + 1} m.: ${refAt} pkt (${c.cur[last] >= refAt ? "<b class='ev-good'>przed nim</b>" : `<b>${refAt - c.cur[last]} pkt straty</b>`})` : ""}</div></div>`;
 }
+// ---------- mega serie: czy seria ma pokrycie w roli, drużynie i rywalu ----------
+const MEGA = [{k: "p", col: "hot_p", min: 5, hi: 0.55, mid: 0.45, lab: "z punktem"},
+              {k: "a", col: "hot_a", min: 5, hi: 0.40, mid: 0.32, lab: "z asystą"},
+              {k: "g", col: "hot_g", min: 3, hi: 0.35, mid: 0.25, lab: "z golem"}];
+function teamRank(t){
+  const T = Object.values(((M.mot || {}).teams) || {});
+  if(!T.length) return null;
+  return T.slice().sort((a, b) => b.pp - a.pp).findIndex(x => x.t === t) + 1;
+}
+function toiTrend(r){
+  const L = r.f10_log || [];
+  if(L.length < 6) return null;
+  return L.slice(0, 5).reduce((s, x) => s + x[7], 0) / 5 - L.slice(5).reduce((s, x) => s + x[7], 0) / L.slice(5).length;
+}
+function coverage(r, d){
+  const p = d.k === "p" ? r.m.p.p1 : r.m[d.k].p1, why = [], warn = [];
+  let sc = 0;
+  if(p >= d.hi){ sc += 2; why.push(`wysoka szansa dziś (${pc(p)})`); } else if(p >= d.mid){ sc += 1; why.push(`niezła szansa dziś (${pc(p)})`); } else warn.push(`niska szansa z modelu (${pc(p)})`);
+  if(r.pp && (r.pp.st === "pp1" || r.pp.st === "up")){ sc += 1; why.push("1. przewaga (PP1)"); }
+  else if(r.pp && r.pp.st === "down") { sc -= 1; warn.push("wypadł z PP1"); }
+  if(r.pps && r.pps.p >= 8 && r.pps.ppp / r.pps.p >= 0.35 && d.k !== "g") why.push(`${Math.round(r.pps.ppp / r.pps.p * 100)}% punktów z przewag`);
+  const tr = teamRank(r.team);
+  if(tr && tr <= 10){ sc += 1; why.push(`mocna drużyna (${tr}. w lidze)`); } else if(tr && tr >= 25) warn.push(`słaba drużyna (${tr}. w lidze)`);
+  const big = r.pos === "D" ? 21 : 17, tt = toiTrend(r);
+  if((r.toi || 0) >= big && (tt == null || tt > -1)){ sc += 1; why.push(`dużo minut (${n2(r.toi, 1)} min)`); }
+  if(tt != null && tt <= -1.5){ sc -= 1; warn.push(`minuty spadają (${n2(tt, 1)} min)`); }
+  if(d.k === "g" && r.luck && r.luck.diff >= 1.5){ sc -= 1; warn.push(`gole ponad strzały (+${n2(r.luck.diff, 1)} – szczęście)`); }
+  const tO = motT(r.opp);
+  if(tO && (tO.tag === "tank" || tO.tag === "elim")) why.push("rywal bez szans");
+  const fo = fatOf(r.opp); if(fo && fo.b2b) why.push("rywal gra B2B");
+  const lab = sc >= 4 ? ["✅ seria z pokryciem", "ev-good"] : sc >= 2 ? ["🟡 częściowe pokrycie", ""] : ["⚠️ seria na fali", "ev-bad"];
+  return {p, sc, lab, why, warn};
+}
+function megaStreaks(S){
+  const L = [];
+  R.filter(r => !r.inactive && r.streak).forEach(r => MEGA.forEach(d => { const n = r.streak[d.col] || 0; if(n >= d.min) L.push({r, d, n, c: coverage(r, d)}); }));
+  L.sort((a, b) => b.c.sc - a.c.sc || b.n - a.n);
+  const head = `<h3 class="sec">🔥 Mega serie – czy mają pokrycie? <span class="match">– serie zawodników grających dziś: punkt 5+, asysta 5+, gol 3+ meczów z rzędu; rekord serii z punktem: ${S.streak_record} m. (Gretzky)</span></h3>`;
+  if(!L.length) return head + `<p class="match">Dziś nikt z grających nie ma takiej serii.</p>`;
+  return head + `<div class="tbox">${L.slice(0, 20).map(x => { const c = x.c, p3 = Math.pow(c.p, 3), kmin = 1.05 / Math.max(0.01, c.p);
+      return `<div class="rvrow">${avatar(x.r, 36)}<div class="tn"><a href="#" class="plink" data-id="${x.r.id}"><b>${esc(x.r.name)}</b></a> <span class="pos">${esc(x.r.pos)}</span>
+          <span class="mtag win">🔥 ${x.n} m. ${x.d.lab}${x.d.k === "p" && x.r.pps && x.n >= x.r.pps.gp ? " – od startu sezonu" : ""}</span> <b class="${c.lab[1]}">${c.lab[0]}</b>
+          <small>${esc(x.r.team)} ${x.r.home ? "vs" : "@"} ${esc(x.r.opp)} · ${esc(x.r.time)}</small>
+          ${c.why.length ? `<small>✓ ${esc(c.why.join(" · "))}</small>` : ""}${c.warn.length ? `<small class="ev-bad">⚠ ${esc(c.warn.join(" · "))}</small>` : ""}
+          <small>Kontynuacja: dziś <b>${pc(c.p)}</b> · jeszcze 3 mecze z rzędu ≈ ${pc(p3)} (przy podobnej szansie) · graj tylko od kursu <b>${n2(kmin)}</b> – serie są przepłacane</small></div>
+        <div class="rvp"><div><small>${MKL[x.d.k]} dziś</small><b>${pc(c.p)}</b></div>${slipBtn(x.r, x.d.k, true)}</div></div>`; }).join("")}</div>
+    <p class="match">Pokrycie = rola i okoliczności, które tłumaczą serię: wysoka szansa z modelu, PP1, mocna drużyna, dużo minut (plus: rywal bez szans albo w B2B).
+      „Na fali” = seria bez tych podstaw (mało minut, brak PP, gole ponad strzały) – zwykle się kończy, a kurs bywa zaniżony przez samą serię.
+      Czy serie z pokryciem dają coś ponad model, pokazuje backtest – sekcja <i>MEGA SERIE</i>.</p>`;
+}
 function renderGwiazdy(){
   const box = $("#gwiazdy"), S = M.stars;
   if(!S){ box.innerHTML = `<div class="note">Brak danych gwiazd w tym raporcie – pojawią się po kolejnym przebiegu automatu.</div>`; return; }
@@ -2279,28 +2336,13 @@ function renderGwiazdy(){
   const KN = {p: "punktów", g: "goli", a: "asyst"};
   const eq = S.elc_med || {};
   const ok = (cond) => cond == null ? "–" : cond ? "<b class='ev-good'>✓</b>" : "<span class='ev-bad'>✗</span>";
-  box.innerHTML = `
+  box.innerHTML = `${S.stale ? `<div class="note">⚠️ API statystyk NHL nie odpowiedziało przy ostatniej aktualizacji – pokazuję ostatnie udane dane z <b>${S.stale.slice(8,10)}.${S.stale.slice(5,7)}</b>. Odświeżą się same, gdy API wróci.</div>` : ""}
     <div class="note"><b>Gwiazdy.</b> Liderzy sezonu, pościg za rekordami i lista wszech czasów. Prognoza na koniec sezonu = obecne tempo × pozostałe mecze drużyny × odsetek meczów, które zawodnik gra.
       Uwaga bettingowa: pościg za rekordem rzadko zmienia szanse zawodnika (gra tyle samo), za to publika chętnie stawia na gwiazdy – kursy na nie bywają niższe; wartość częściej jest u kolegów z formacji albo na rynku asyst.</div>
     <h3 class="sec">🏆 Pościg za rekordami sezonu</h3>
     <div class="recs">${(S.records || []).map(recCard).join("")}</div>
     ${starChart(S.chart)}
-    <h3 class="sec">🔥 Serie z punktem <span class="match">– zawodnicy z dzisiejszych meczów; rekord: ${S.streak_record} meczów z rzędu (Gretzky 1983/84)</span></h3>
-    ${strk.length ? `<div class="tbox">${strk.map(r => `<div class="rvrow">${avatar(r, 34)}<div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="pos">${esc(r.pos)}</span>
-        <span class="mtag win">🔥 ${r.streak.hot_p} m. z punktem${r.pps && r.streak.hot_p >= r.pps.gp ? " – od startu sezonu" : ""}</span>
-        <small>${esc(r.team)} ${r.home ? "vs" : "@"} ${esc(r.opp)} · ${esc(r.time)} · do rekordu brakuje ${Math.max(0, S.streak_record - r.streak.hot_p)} m.</small></div>
-        <div class="rvp"><div><small>Punkt dziś</small><b>${pc(r.m.p.p1)}</b></div>${slipBtn(r, "p", true)}</div></div>`).join("")}</div>` : `<p class="match">Dziś nikt z grających nie ma serii 5+ meczów z punktem.</p>`}
-    ${(() => {
-      const L = [];
-      R.filter(r => r.cb && !r.inactive).forEach(r => CB_K.forEach(([k, l, u]) => { const st_ = cbStatus(r, k); if(st_ && st_.rank >= 1) L.push({r, k, l, u, st: st_}); }));
-      L.sort((a, b) => b.st.rank - a.st.rank || b.st.ratio - a.st.ratio);
-      const head = `<h3 class="sec">🚀 Rekordy kariery w zasięgu <span class="match">– zawodnicy z dzisiejszych meczów, którzy w tym sezonie idą na swój najlepszy sezon w NHL (min. 2 wcześniejsze sezony, 10+ meczów)</span></h3>`;
-      if(!L.length) return head + `<p class="match">Dziś nikt z grających nie jest w tempie na rekord kariery.</p>`;
-      return head + `<div class="tbox">${L.slice(0, 20).map(x => { const b = x.r.cb.best[x.k], p_ = cbPace(x.r, x.k);
-        return `<div class="rvrow">${avatar(x.r, 34)}<div class="tn"><a href="#" class="plink" data-id="${x.r.id}"><b>${esc(x.r.name)}</b></a> <span class="pos">${esc(x.r.pos)}</span> <span class="msb">${esc(x.l)}</span> <b class="${x.st.cls}">${esc(x.st.lab)}</b>
-          <small>${esc(x.r.team)} ${x.r.home ? "vs" : "@"} ${esc(x.r.opp)} · ${esc(x.r.time)} · teraz ${p_.now} ${x.u} w ${x.r.cb.cur.gp} m. · tempo ${String(p_.proj).replace(".", ",")} · rekord kariery ${b[0]} (${esc(b[1])})</small></div>
-          <div class="rvp"><div><small>${MKL[x.k] || x.l} dziś</small><b>${pc(x.r.m[x.k].p1)}</b></div>${slipBtn(x.r, x.k, true)}</div></div>`; }).join("")}</div>`;
-    })()}
+    ${megaStreaks(S)}
 
     <h3 class="sec">🥇 Wyścigi o trofea <span class="match">– top 5 w kategorii; „dziś” = gra w dzisiejszym meczu</span></h3>
     <div class="races">${(S.races || []).map(raceCard).join("")}</div>
@@ -2633,6 +2675,31 @@ function renderTop(){
           </div>`;
         }).join("")}</div>
         <p class="match">Poprawka hali jest już w procentach na strzały (tylko strzały – na gole nie wpływa). Liczona względem hal, w których zawodnik zwykle gra. Czy działa, pokaże backtest – sekcja <i>EFEKT HALI</i>; wysokość – sekcja <i>WYSOKOŚĆ</i>.</p>`;
+    })()}
+
+    ${(() => {
+      // powroty i absencje: kto wraca, kogo brakuje i kto na tym zyskał / może stracić
+      const teams = [...new Set(R.filter(r => !st.game || String(r.gameId) === st.game).map(r => r.team))];
+      const big = r => (r.toi || 0) >= 15 || (r.pps && r.pps.ppp >= 3) || (r.pp && r.pp.st === "pp1");
+      const blocks = teams.map(t => {
+        const T = R.filter(r => r.team === t);
+        const back = T.filter(r => r.ret && !r.inactive && big(r));
+        const out = T.filter(r => r.inactive && ((r.ret && r.ret.season && r.ret.missed >= 1 && r.ret.missed <= 25) || r.lu === "out") && big(r));
+        if(!back.length && !out.length) return "";
+        const gain = T.filter(r => !r.inactive && !r.ret && ((toiTrend(r) ?? 0) >= 1 || (r.pp && r.pp.st === "up"))).sort((a, b) => b.m.p.p1 - a.m.p.p1).slice(0, 4);
+        const r0 = T[0];
+        const ppl = L => L.map(r => `<a href="#" class="plink" data-id="${r.id}">${esc(r.name)}</a>`).join(", ");
+        return `<div class="fgame"><div class="fh"><b>${esc(t)} <span class="match">${r0.home ? "vs" : "@"} ${esc(r0.opp)} · ${esc(r0.time)}</span></b></div>
+          ${back.length ? `<div class="match">🔁 <b>Wracają:</b> ${back.map(r => `<a href="#" class="plink" data-id="${r.id}">${esc(r.name)}</a> (po ${r.ret.missed} m.${r.lu === "in" ? ", ✅ skład potwierdzony" : ", zaznaczony ręcznie"} · punkt ${pc(r.m.p.p1)})`).join(", ")}</div>` : ""}
+          ${out.length ? `<div class="match">⛔ <b>Brakuje:</b> ${out.map(r => `${esc(r.name)} (${r.lu === "out" ? "poza składem dziś" : `nie gra od ${r.ret.missed} m.`}${r.pp && r.pp.st === "pp1" ? ", był w PP1" : ""})`).join(", ")}</div>` : ""}
+          ${gain.length ? `<div class="match">${out.length && !back.length ? "📈 <b>Zyskali na absencjach</b> (więcej minut / awans do PP1):" : back.length ? "⚠️ <b>Mogą stracić rolę po powrocie</b> (ostatnio grali więcej):" : "📈 <b>Zyskali minuty:</b>"} ${ppl(gain)}</div>` : ""}
+        </div>`;
+      }).filter(Boolean);
+      if(!blocks.length) return "";
+      return `<h3 class="sec">🔄 Powroty i absencje – zmiany ról <span class="match">– kto wraca, kogo brakuje i kto na tym zyskał albo może stracić minuty i miejsce w przewadze</span></h3>
+        <div class="tbox">${blocks.join("")}</div>
+        <p class="match">Powrót gwiazdy zwykle zabiera minuty i PP1 temu, kto ją zastępował – jego kurs bywa jeszcze „stary”. Odwrotnie przy absencji: zastępca dostaje rolę, zanim rynek to wyceni.
+          Czy zawodnik po przerwie gra słabiej niż zwykle, pokazuje backtest – sekcja <i>POWROTY</i>.</p>`;
     })()}
 
     ${(() => {
