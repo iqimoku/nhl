@@ -46,6 +46,7 @@ import history as history_mod
 import stars as stars_mod
 import totals as totals_mod
 import lineup as lineup_mod
+import penalties as pen_mod
 
 try:
     import requests
@@ -108,8 +109,9 @@ class Http:
             self._local.s = s
         return s
 
-    def get(self, url: str, ttl_hours: float | None = 3.0):
-        """ttl_hours=None -> cache na zawsze (zakończone sezony)."""
+    def get(self, url: str, ttl_hours: float | None = 3.0, store: bool = True):
+        """ttl_hours=None -> cache na zawsze (zakończone sezony); store=False -> bez zapisu (duże odpowiedzi,
+        które i tak streszczamy we własnym pliku)."""
         p = self.cache / (hashlib.sha1(url.encode()).hexdigest() + ".json")
         if p.exists():
             age_h = (time.time() - p.stat().st_mtime) / 3600
@@ -154,7 +156,8 @@ class Http:
                 except Exception:
                     pass
             raise RuntimeError(f"Nie udało się pobrać {url}: {last_err}")
-        p.write_text(json.dumps(data), encoding="utf-8")
+        if store:
+            p.write_text(json.dumps(data), encoding="utf-8")
         return data
 
 
@@ -587,6 +590,27 @@ def form_stats(games):
     return out
 
 
+HT_SEASONS = 5     # „polowanie na hat-tricka”: bieżący + 4 poprzednie sezony
+
+
+def hattricks(all_hist, season, p3):
+    """Hat-tricki i mecze z 2 golami w ostatnich sezonach + świeże mecze z 2+ golami (do zakładki Okazje)."""
+    H = [g for g in all_hist if g["sidx"] < HT_SEASONS]
+    ht = [g for g in H if g["g"] >= 3]
+    last10 = all_hist[-10:]
+    r5 = sum(1 for g in last10[-5:] if g["g"] >= 2)
+    r10 = sum(1 for g in last10 if g["g"] >= 2)
+    if not ht and not r10 and p3 < 0.03:
+        return None
+    by = {}
+    for g in ht:
+        by[g["sidx"]] = by.get(g["sidx"], 0) + 1
+    return {"p3": p3, "ht": len(ht), "g2": sum(1 for g in H if g["g"] == 2), "gp": len(H),
+            "last": ht[-1]["date"] if ht else "", "lastopp": ht[-1]["opp"] if ht else "",
+            "by": [[season_label(season_minus(season, k)), by.get(k, 0)] for k in range(HT_SEASONS)],
+            "r5": r5, "r10": r10, "l5": [g["g"] for g in reversed(last10[-5:])]}
+
+
 def build_row(pl, game, games, as_of, team_dates, factors, season, gk=None):
     team, home_team, away_team = pl["team"], game["homeTeam"]["abbrev"], game["awayTeam"]["abbrev"]
     is_home = team == home_team
@@ -629,6 +653,8 @@ def build_row(pl, game, games, as_of, team_dates, factors, season, gk=None):
         else:
             e["p1"] = round(pois_ge(lam, 1), 4)
             e["p2"] = round(pois_ge(lam, 2), 4)
+            if k == "g":
+                e["p3"] = round(pois_ge(lam, 3), 4)
         m[k] = e
 
     all_hist = [g for g in games if g["date"] < as_of.isoformat()]
@@ -660,6 +686,7 @@ def build_row(pl, game, games, as_of, team_dates, factors, season, gk=None):
         "rv": revenge(all_hist, team, opp, is_home, as_of),
         "htown": hometown_of(pl, team, home_team),
         "pps": pp_stats(cur, hist),
+        "htk": hattricks(all_hist, season, m["g"]["p3"]),
         # przewagi w ostatnich meczach: [data, gole PP, punkty PP]
         "ppl": [[g["date"], g.get("ppg", 0), g.get("ppp", 0)] for g in reversed(hist[-10:])],
     }
@@ -880,6 +907,7 @@ def write_csv(rows, path: Path):
 
 LAST_BNEXT = None   # nadchodzące urodziny (special.upcoming) – do strony
 LAST_LU = {}        # potwierdzone składy meczowe (lineup.fetch) – do strony
+LAST_PEN = None     # kary (penalties.build) – do strony
 LAST_TOT = None     # totale (totals.build) – do strony
 LAST_STARS = None   # gwiazdy, rekordy, wyścigi o trofea (stars.build) – do strony
 LAST_HIST = None    # historia klubów i jubileusze (history.for_teams) – do strony
@@ -915,6 +943,7 @@ def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, c
         "hist": LAST_HIST,
         "stars": LAST_STARS,
         "tot": LAST_TOT,
+        "pen": LAST_PEN,
         "lineups": {gid: True for gid in (LAST_LU or {})},
         "goalies": {t: v for t, v in LAST_GOALIES.items() if v},
         "th2h": {str(k): v for k, v in LAST_TEAM_H2H.items()},
@@ -1040,7 +1069,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     import numpy as np
     global CALIB
     saved, CALIB = CALIB, None
-    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "ha", "ret", "bd", "rv", "hto", "fat", "fat_o", "alt", "rink", "mot", "mot_o")}
+    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "ha", "ret", "ht5", "g2r", "bd", "rv", "hto", "fat", "fat_o", "alt", "rink", "mot", "mot_o")}
     names = []
     TT = []                                       # totale: (data, rodzina, prognoza surowa, wynik)
     day = start
@@ -1073,6 +1102,9 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
                 cols["hp"].append(r["streak"]["hot_p"])
                 cols["ha"].append(r["streak"].get("hot_a", 0))
                 cols["ret"].append(float((r.get("ret") or {}).get("missed") or 0) if r.get("ret") else 0.0)
+                hk = r.get("htk") or {}
+                cols["ht5"].append(float(hk.get("ht", 0)))
+                cols["g2r"].append(float(hk.get("r5", 0)))
                 cols["luck"].append(r["luck"]["diff"])
                 cols["bd"].append(1.0 if special.is_birthday(r.get("birth", ""), day) else 0.0)
                 rv = r.get("rv")
@@ -1131,6 +1163,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
                             P["Gol 1+"][1], P["Punkt 1+"][1], D["hg"], D["hp"])))
     report_mega_streaks(D, P)
     report_returns(D, P)
+    report_hattricks(D, cal)
     report_birthday(D, P)
     report_revenge(D, P)
     report_hometown(D, P)
@@ -1241,6 +1274,35 @@ def report_hometown(D, P):
     print("Wskaźnik = faktycznie / prognoza modelu. Jeśli 1,00 mieści się w przedziale ±, „dom” nic nie dodaje.")
     _flag_table(P, [(f"rodzinne miasto (≤ {places.HOME_KM} km)", h == 2), (f"blisko domu (≤ {places.NEAR_KM} km)", h == 1),
                     ("wszystkie mecze „w domu”", h > 0), ("pozostałe mecze", h == 0)])
+
+
+def report_hattricks(D, cal):
+    """Hat-tricki: czy Poisson dobrze wycenia 3+ gole i czy „specjaliści” (dużo hat-tricków w 5 sezonach)
+    albo zawodnicy po świeżych meczach z 2 golami trafiają 3+ częściej, niż przewiduje model."""
+    import numpy as np
+    lam = np.array([calib.apply(cal, "g", x) for x in D["lam_g"]])
+    p3 = 1 - np.exp(-lam) * (1 + lam + lam ** 2 / 2)
+    y = (D["g"] >= 3).astype(float)
+    print("\n=== HAT-TRICKI – 3+ GOLE VS MODEL ===")
+    print("Wskaźnik = faktycznie / prognoza. > 1 = model zaniża szansę na hat-tricka w tej grupie (wartość na kursach 3+ gole).")
+    print(f"  {'Grupa':<44}{'N':>7}{'Hat-tricki':>11}{'Prognoza':>10}{'Faktycznie':>12}{'Wskaźnik':>10}{'±':>8}")
+    h, r = D["ht5"], D["g2r"]
+    groups = [("wszyscy", p3 >= 0),
+              ("szansa z modelu < 2%", p3 < 0.02), ("szansa 2–4%", (p3 >= 0.02) & (p3 < 0.04)),
+              ("szansa 4–6%", (p3 >= 0.04) & (p3 < 0.06)), ("szansa 6%+", p3 >= 0.06),
+              ("0 hat-tricków w 5 sezonach", h == 0), ("1–2 hat-tricki w 5 sezonach", (h >= 1) & (h <= 2)),
+              ("3–5 hat-tricków w 5 sezonach", (h >= 3) & (h <= 5)), ("6+ hat-tricków w 5 sezonach", h >= 6),
+              ("6+ hat-tricków i szansa 4%+", (h >= 6) & (p3 >= 0.04)),
+              ("bez meczu z 2+ golami w ost. 5", r == 0), ("1 mecz z 2+ golami w ost. 5", r == 1),
+              ("2+ mecze z 2+ golami w ost. 5", r >= 2)]
+    for name, m in groups:
+        n, k = int(m.sum()), int(y[m].sum())
+        if n < 200 or k < 3:
+            print(f"  {name:<44}{n:>7}{k:>11}   (za mało danych)")
+            continue
+        pm, ym = float(p3[m].mean()), float(y[m].mean())
+        se = (pm * (1 - pm) / n) ** 0.5 / pm if pm > 0 else 0
+        print(f"  {name:<44}{n:>7}{k:>11}{pm * 100:>9.2f}%{ym * 100:>11.2f}%{ym / pm if pm else 0:>10.2f}{1.96 * se:>8.2f}")
 
 
 def report_returns(D, P):
@@ -1430,6 +1492,20 @@ def main(argv=None):
         LAST_TOT = {"games": LAST_TOT, "calibrated": bool((CALIB or {}).get("totals"))}
     except Exception as e:
         print(f"  ! totale pominięte: {e}", file=sys.stderr)
+    global LAST_PEN
+    try:
+        LAST_PEN = pen_mod.build(http, rows, games, day, season_of(day), season_of(dt.date.today()),
+                                 (site / "pen_games.json") if site else (http.cache / "pen_games.json"),
+                                 a.workers, LAST_MOT)
+        if LAST_PEN and LAST_PEN.get("cal"):
+            c = LAST_PEN["cal"]
+            print(f"Kary: {LAST_PEN['n_store']} meczów w danych, kalibracja na {c['gpim']['n']} – skala minut kar {c['gpim']['a']}, "
+                  f"bójki a={c['fight']['a']} b={c['fight']['b']}")
+            for x in c.get("ctx", []):
+                if "pim" in x:
+                    print(f"  {x['lab']}: n={x['n']}, minuty kar ×{x['pim']}, bójki ×{x['fight']} (±{x['se']})")
+    except Exception as e:
+        print(f"  ! kary pominięte: {e}", file=sys.stderr)
     try:
         if season_of(day) >= season_of(dt.date.today()):
             LAST_PO = playoff_sim.run(http, day, season_of(day), (site / "playoff_odds.json") if site else None)

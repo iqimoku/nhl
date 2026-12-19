@@ -331,3 +331,15 @@ Zrób to przed postawieniem prawdziwych pieniędzy na podstawie modelu. Zastrze�
 ## Odporność na awarie API
 - Gdy serwer NHL odmawia albo nie odpowiada, `Http.get` bierze starszą kopię z cache (komunikat „używam kopii z cache” w logu) zamiast wyłączać całą sekcję.
 - `docs/stars_last.json` – ostatnia udana wersja zakładki Gwiazdy; jeśli API statystyk zawiedzie, zakładka pokazuje te dane z ostrzeżeniem i datą.
+
+## Polowanie na hat-tricka (Okazje)
+- Sekcja „🎩 Polowanie na hat-tricka”: szansa na 3+ i 2+ gole z modelu (Poisson z kalibrowanej λ goli) z kursem fair, hat-tricki w ostatnich 5 sezonach (sezon zasadniczy, z podziałem na sezony i datą ostatniego), mecze z 2 golami oraz gole w ostatnich 5 meczach.
+- Pokazywani: szansa na 3+ ≥ 4%, albo 2+ hat-tricki w 5 sezonach, albo mecz z 2+ golami w ostatnich 5.
+- Backtest → „HAT-TRICKI – 3+ GOLE VS MODEL”: czy Poisson nie zaniża 3+ goli – ogólnie, wg szansy, wg liczby hat-tricków w 5 sezonach i wg świeżych meczów z 2+ golami.
+
+## Kary (zakładka 🥊 Kary, penalties.py)
+- Dane: zapis przebiegu każdego zakończonego meczu bieżącego i poprzedniego sezonu (kary 2/4/5/10 min, bójki, kto z kim). Streszczenia w `docs/pen_games.json` – raz streszczony mecz nie jest pobierany ponownie (pierwszy przebieg: ok. 1900 meczów, kilka minut dłużej).
+- Prognoza meczu: kary drużyny = średnia ligi × ile kar bierze drużyna × ile kar wymusza rywal × historia pary (ściągane do średniej). Tak samo minuty kar i przewagi (kary rywala niezniesione karą równoczesną).
+- Bójka w meczu: Poisson, μ = średnia ligi × bójki w meczach gospodarza × bójki w meczach gościa × historia pary; kalibracja μ = a·μᵇ.
+- Kalibracja przy każdym przebiegu: każdy mecz z 2 sezonów prognozowany tylko z wcześniejszych → skala i rozrzut (ujemny dwumianowy; minuty kar w jednostkach po 2 min) oraz tabela „Co naprawdę podnosi kary” (rywal z dywizji, bójka/major w ostatnim meczu pary, wysoka porażka, B2B).
+- Na stronie: linie ponad/poniżej z kursem fair, szansa na bójkę, okoliczności, zawodnicy do bójek w składzie (z bójkami przeciw dzisiejszemu rywalowi), ostatnie mecze pary i tabela drużyn.

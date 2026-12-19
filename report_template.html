@@ -448,7 +448,7 @@ table.mini{background:var(--panel)}
     overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .tabs::-webkit-scrollbar{display:none}
   .tab{flex:1 0 auto;border:0;background:none;border-radius:var(--r-md);font-size:14px;padding:10px 7px;min-height:48px;text-align:center}
-  .tab[data-m="okazje"],.tab[data-m="tabela"],.tab[data-m="gwiazdy"],.tab[data-m="totale"]{flex:0 0 46px !important}
+  .tab[data-m="okazje"],.tab[data-m="tabela"],.tab[data-m="gwiazdy"],.tab[data-m="totale"],.tab[data-m="kary"]{flex:0 0 46px !important}
   .tab.on{background:var(--accent-soft);color:var(--ink)}
   .tab[data-m="top"].on{background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold)}
   .plist{grid-template-columns:1fr}
@@ -542,6 +542,16 @@ details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margi
 .note{padding:10px 14px;border-radius:var(--r-md);background:var(--raised);font-size:12.5px;line-height:1.55;color:var(--muted)}
 .tab[data-m="okazje"]{color:#E879F9;border-color:color-mix(in srgb,#E879F9 40%,var(--line))}
 .tab[data-m="okazje"].on{background:#E879F9;border-color:#E879F9;color:#2A0530}
+.tab[data-m="kary"]{color:#F87171}
+.tab[data-m="kary"].on{background:#F87171;border-color:#F87171;color:#2A0707}
+@media (max-width:720px){ .tab[data-m="kary"].on{background:color-mix(in srgb,#F87171 22%,transparent);color:#F87171} }
+.ktemp{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;margin-left:6px}
+.ktemp.hot{background:color-mix(in srgb,#F87171 22%,transparent);color:#F87171}
+.ktemp.warm{background:color-mix(in srgb,#FBBF24 20%,transparent);color:#FBBF24}
+.ktemp.cold{background:color-mix(in srgb,#60A5FA 18%,transparent);color:#93C5FD}
+.kchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.kfight{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;margin:10px 0 4px}
+.kfight b.big{font-size:22px}
 .tab[data-m="totale"]{color:#34D399}
 .tab[data-m="totale"].on{background:#34D399;border-color:#34D399;color:#032016}
 @media (max-width:720px){ .tab[data-m="totale"]{flex:0 0 52px} .tab[data-m="totale"].on{background:color-mix(in srgb,#34D399 22%,transparent);color:#34D399} }
@@ -638,6 +648,7 @@ details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margi
     <button class="tab" data-m="tabela" title="Tabela, wyścig o playoff, loteria draftu, motywacja">📊<span class="tl"> Tabela</span></button>
     <button class="tab" data-m="gwiazdy" title="Gwiazdy: rekordy, wyścigi o trofea, lista wszech czasów">⭐<span class="tl"> Gwiazdy</span></button>
     <button class="tab" data-m="totale" title="Totale: gole, 1. tercja, gole drużyny, strzały drużyny, obrony bramkarza">📈<span class="tl"> Totale</span></button>
+    <button class="tab" data-m="kary" title="Kary: minuty kar, liczba kar i przewag, bójki">🥊<span class="tl"> Kary</span></button>
   </div>
 
   <div id="top" hidden></div>
@@ -645,6 +656,7 @@ details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margi
   <div id="tabela" hidden></div>
   <div id="gwiazdy" hidden></div>
   <div id="totale" hidden></div>
+  <div id="kary" hidden></div>
   <button class="slipbtn" id="slipbtn" aria-haspopup="dialog">🎫 Kupon <b id="slipn">0/5</b></button>
   <aside class="slip" id="slip" hidden aria-label="Kupon">
     <div class="slip-h"><b>🎫 Kupon</b><span class="match" id="slipsub"></span><button class="mclose" id="slipclose" title="Zamknij">✕</button></div>
@@ -1131,18 +1143,20 @@ function renderSortbar(C, sc){
   });
 }
 function render(){
-  const isTot = st.m === "totale", isStar = st.m === "gwiazdy", isTab = st.m === "tabela", isOk = st.m === "okazje", isTop = st.m === "top" || isOk || isTab || isStar || isTot;
+  const isKary = st.m === "kary", isTot = st.m === "totale", isStar = st.m === "gwiazdy", isTab = st.m === "tabela", isOk = st.m === "okazje", isTop = st.m === "top" || isOk || isTab || isStar || isTot || isKary;
   $("#top").hidden = st.m !== "top";
   $("#okazje").hidden = !isOk;
   $("#tabela").hidden = !isTab;
   $("#gwiazdy").hidden = !isStar;
   $("#totale").hidden = !isTot;
+  $("#kary").hidden = !isKary;
   $("#filtersw").hidden = isTop;
   $("#listbar").hidden = isTop;
   $("#cards").hidden = isTop || st.view !== "cards";
   $("#more").hidden = true;
   $("#maincard").hidden = isTop || st.view !== "table";
   $("#sortbar").hidden = isTop;
+  if(isKary){ renderKary(); return; }
   if(isTot){ renderTotale(); return; }
   if(isStar){ renderGwiazdy(); return; }
   if(isTab){ renderTabela(); return; }
@@ -2096,6 +2110,31 @@ function renderHometown(pool){
     <p class="match">Miejsce urodzenia z danych NHL, odległość liczona do hali (także przez granicę, np. St. Catharines – Buffalo). Procenty to zwykła prognoza modelu; czy „dom” coś daje, sprawdza backtest – sekcja <i>RODZINNE STRONY</i>.</p>`;
 }
 
+// ---------- polowanie na hat-tricka ----------
+function p3Of(r){ const l = r.m.g.lam; return r.m.g.p3 ?? Math.max(0, 1 - Math.exp(-l) * (1 + l + l * l / 2)); }
+function renderHattricks(pool){
+  const L = pool.filter(r => r.htk && (!r.inactive || r.retOn) && (r.htk.ht >= 2 || r.htk.r5 >= 1 || p3Of(r) >= 0.04))
+    .sort((a, b) => p3Of(b) - p3Of(a));
+  const head = `<h3 class="sec">🎩 Polowanie na hat-tricka <span class="match">– zawodnicy z dzisiejszych meczów: najwyższa szansa na 3+ gole z modelu, „specjaliści” (hat-tricki w ostatnich 5 sezonach) i świeże mecze z 2+ golami</span></h3>`;
+  if(!L.length) return head + `<p class="match">${R.some(r => r.htk) ? "Dziś nikt z grających nie spełnia kryteriów." : "Dane o hat-trickach pojawią się po kolejnym przebiegu automatu."}</p>`;
+  const row = r => { const h = r.htk, p3 = p3Of(r), rate = h.gp ? h.ht / h.gp : 0;
+    const seas = h.by.filter(x => x[1] > 0).map(x => `${x[0]}: ${x[1]}`).join(", ");
+    const dots = h.l5.map(g => `<b class="${g >= 2 ? "ev-good" : ""}">${g}</b>`).join(" · ");
+    return `<div class="rvrow">${avatar(r, 40)}
+      <div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="pos">${esc(r.pos)}</span>
+        ${h.ht ? `<span class="mtag win">🎩 ${h.ht} ${h.ht === 1 ? "hat-trick" : h.ht < 5 ? "hat-tricki" : "hat-tricków"} w 5 sezonach</span>` : ""}
+        ${h.r5 ? `<span class="mtag win">🔥 2+ gole w ${h.r5} z ost. 5 m.</span>` : ""}
+        <small>${esc(r.team)} ${r.home ? "vs" : "@"} ${esc(r.opp)} · u nas: ${esc(plWhen(gameUtc(r)) || r.time)}${r.og ? ` · w bramce rywala ${esc(r.og.name)} (${String(r.og.sv.toFixed(3)).replace("0.", ",")})` : ""}</small>
+        <small>Gole w ost. 5 meczach (od najnowszego): ${dots}${h.r10 > h.r5 ? ` · w ost. 10: ${h.r10}× 2+ gole` : ""}</small>
+        ${h.ht ? `<small>Hat-tricki: ${esc(seas)} · ostatni ${esc(h.last.slice(8, 10))}.${esc(h.last.slice(5, 7))}.${esc(h.last.slice(0, 4))} vs ${esc(h.lastopp)} · w 5 sezonach co ${Math.round(1 / rate)}. mecz (${pc(rate)}) · meczów z 2 golami: ${h.g2} na ${h.gp}</small>` : `<small>Bez hat-tricka w 5 sezonach · meczów z 2 golami: ${h.g2} na ${h.gp}</small>`}</div>
+      <div class="rvp"><div><small>3+ gole</small><b>${pc(p3)}</b><small>fair ${fair(p3)}</small></div><div><small>2+ gole</small><b>${pc(r.m.g.p2)}</b><small>fair ${fair(r.m.g.p2)}</small></div>${slipBtn(r, "g", true)}</div>
+    </div>`; };
+  return head + `<div class="tbox">${L.slice(0, 15).map(row).join("")}</div>${L.length > 15 ? `<details class="bdmore"><summary>Pokaż pozostałych (${L.length - 15})</summary><div class="tbox">${L.slice(15).map(row).join("")}</div></details>` : ""}
+    <p class="match">„fair” = kurs bez marży, przy którym zakład wychodzi na zero. Hat-trick to rzadkie zdarzenie (nawet najlepsi: 5–8% meczów), więc grać tylko wyraźnie powyżej fair.
+      Model liczy 3+ gole rozkładem Poissona – czy nie zaniża szans „specjalistów” i zawodników po meczach z 2 golami, sprawdza backtest – sekcja <i>HAT-TRICKI</i>.
+      Kupon obsługuje gola 1+; rynek 3+ / 2+ gole sprawdź u bukmachera.</p>`;
+}
+
 function renderRevenge(pool){
   const rank = r => r.rv.first ? 0 : 1;
   const L = pool.filter(r => rvOn(r) && (!r.inactive || r.retOn)).sort((a, b) => rank(a) - rank(b) || b.m.p.p1 - a.m.p.p1);
@@ -2203,6 +2242,65 @@ function renderTotale(){
     };
     el.querySelectorAll("select,input").forEach(i => i.oninput = upd);
   });
+}
+
+// ======================= KARY =======================
+function renderKary(){
+  const box = $("#kary"), K = M.pen;
+  if(!K || !K.games || !K.games.length){ box.innerHTML = `<div class="note">Brak danych o karach w tym raporcie – pojawią się po kolejnym przebiegu automatu (pierwszy przebieg streszcza ok. 1900 meczów i trwa kilka minut dłużej).</div>`; return; }
+  const G = K.games.filter(g => !st.game || String(g.id) === st.game);
+  const lgF = 1 - Math.exp(-(K.lg.fight || 0)), cal = K.cal;
+  const d2 = d => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}`;
+  const temp = g => { const r = g.mu.gpim / (K.lg.pim || 1), f = g.fight / (lgF || 1);
+    return f >= 1.5 || r >= 1.2 ? ["hot", "🔥 iskrzy"] : f >= 1.2 || r >= 1.08 ? ["warm", "🌡️ podwyższona temperatura"] : ["cold", "❄️ spokojny"]; };
+  const gmOf = g => M.games.find(x => String(x.id) === String(g.id)) || {};
+  const LAB = (g, k) => ({gpim: "Minuty kar w meczu", gpen: "Kary w meczu", pen_a: `Kary ${g.a}`, pen_h: `Kary ${g.h}`, pp_a: `Przewagi ${g.a}`, pp_h: `Przewagi ${g.h}`, pim_a: `Minuty kar ${g.a}`, pim_h: `Minuty kar ${g.h}`})[k];
+  const rows = g => ["gpim", "gpen", "pen_a", "pen_h", "pp_a", "pp_h", "pim_a", "pim_h"].filter(k => g.lines[k]).map(k => g.lines[k].map(([l, p], i) => `<tr>${i === 0 ? `<td class="mk" rowspan="${g.lines[k].length}"><b>${esc(LAB(g, k))}</b></td><td rowspan="${g.lines[k].length}"><span class="mu">${String(g.mu[k].toFixed(1)).replace(".", ",")}</span></td>` : ""}
+      <td>${fmtL(l)}</td><td><b>${pc(p)}</b> <span class="match">fair ${fair(p)}</span></td><td><b>${pc(1 - p)}</b> <span class="match">fair ${fair(1 - p)}</span></td></tr>`).join("")).join("");
+  const chips = g => { const c = [], f = g.flags, mt = (M.mot || {}).teams || {};
+    if(f.div) c.push("🏒 rywal z dywizji");
+    if(f.lastfight) c.push("🥊 bójka w ostatnim meczu tej pary");
+    else if(f.lastmaj) c.push("🟥 major / kara dyscyplinarna w ostatnim meczu");
+    if(f.blowout) c.push("💥 ostatni mecz pary rozstrzygnięty 4+ golami – możliwe porachunki");
+    if(f.b2b_a) c.push(`😮‍💨 ${g.a} gra dzień po dniu`);
+    if(f.b2b_h) c.push(`😮‍💨 ${g.h} gra dzień po dniu`);
+    if(g.h2h_f >= 1.1) c.push(`📈 ta para gra ostrzej niż zwykle (×${String(g.h2h_f).replace(".", ",")})`);
+    if(g.h2h_f <= 0.9) c.push(`📉 ta para gra spokojniej niż zwykle (×${String(g.h2h_f).replace(".", ",")})`);
+    [g.a, g.h].forEach(t => { const x = mt[t]; if(!x) return;
+      if(x.tag === "tank" || x.tag === "elim") c.push(`🏳️ ${t} bez szans na playoff – mniej do stracenia`);
+      else if(x.tag === "race") c.push(`⚖️ ${t} w walce o playoff – każda kara boli`); });
+    return c.map(x => `<span class="mtag">${esc(x)}</span>`).join(""); };
+  const fighters = g => g.fighters.length ? `<div class="match" style="margin-top:6px"><b>Zawodnicy do bójek w składzie</b> (bójki w 2 sezonach):</div>
+      <div class="tbox">${g.fighters.map(x => `<div class="msrow"><div class="tn"><a href="#" class="plink" data-id="${x.id}"><b>${esc(x.name)}</b></a> <span class="match">${esc(x.team)}</span>
+        <span class="mtag ${x.n >= 4 ? "win" : ""}">🥊 ${x.n} ${x.n === 1 ? "bójka" : x.n < 5 ? "bójki" : "bójek"}${x.cur ? `, w tym sezonie ${x.cur}` : ""}</span>
+        <small>ostatnia ${d2(x.last)} z ${esc(x.vs || "?")} (${esc(x.vs_t)})${x.vs_opp.length ? ` · <b class="ev-bad">z dzisiejszym rywalem: ${x.vs_opp.map(v => `${d2(v[0])} – ${esc(v[4] || "?")}`).join(", ")}</b>` : ""}</small></div></div>`).join("")}</div>`
+    : `<p class="match">W składach nie ma zawodników, którzy bili się w ostatnich 2 sezonach.</p>`;
+  const h2h = g => g.h2h.length ? `<details class="bdmore"><summary>Ostatnie mecze tej pary (${g.h2h.length})</summary><div class="bdwrap"><table class="ttab"><thead><tr><th>Data</th><th>Mecz</th><th>Min. kar</th><th>Kary</th><th>Majory</th><th>Dyscypl.</th><th>Bójki</th></tr></thead><tbody>
+      ${g.h2h.map(x => `<tr><td>${d2(x.d)}</td><td>${esc(x.a)} ${x.as ?? "?"}:${x.hs ?? "?"} ${esc(x.h)}</td><td><b>${x.pim}</b></td><td>${x.pen}</td><td>${x.maj}</td><td>${x.mis}</td><td>${x.F.length ? x.F.map(f => `${esc(f[0])} – ${esc(f[1])} (${f[2]}. tercja)`).join("<br>") : "–"}</td></tr>`).join("")}</tbody></table></div></details>` : "";
+  const ctx = cal && cal.ctx ? `<h3 class="sec">🔬 Co naprawdę podnosi kary <span class="match">– ${cal.gpim.n} meczów z 2 sezonów, każdy prognozowany tylko z wcześniejszych; wskaźnik = wynik / prognoza modelu</span></h3>
+      <div class="bdwrap"><table class="ttab"><thead><tr><th>Okoliczność</th><th>Mecze</th><th>Minuty kar</th><th>Bójka: prognoza → było</th><th>Bójki ×</th></tr></thead><tbody>
+      ${cal.ctx.map(x => x.pim == null ? `<tr><td>${esc(x.lab)}</td><td>${x.n}</td><td colspan="3" class="match">za mało danych</td></tr>`
+        : `<tr><td>${esc(x.lab)}</td><td>${x.n}</td><td><b class="${x.pim >= 1.05 ? "ev-good" : x.pim <= 0.95 ? "ev-bad" : ""}">×${String(x.pim).replace(".", ",")}</b></td><td>${pc(x.fight_pred)} → <b>${pc(x.fight_act)}</b></td><td><b class="${x.fight - x.se > 1 ? "ev-good" : x.fight + x.se < 1 ? "ev-bad" : ""}">×${String(x.fight).replace(".", ",")}</b> <span class="match">±${String(x.se).replace(".", ",")}</span></td></tr>`).join("")}</tbody></table></div>
+      <p class="match">×1,00 = model już to uwzględnia. Zielone = w takich meczach kar/bójek jest wyraźnie więcej, niż model zakłada (tam szukać „over” i „bójka – tak”); czerwone = mniej. Przy bójkach liczy się, czy ± nie przekracza różnicy od 1 – inaczej to może być przypadek.</p>
+      ${cal.fight_bins && cal.fight_bins.length ? `<p class="match"><b>Trafność prognozy bójki:</b> ${cal.fight_bins.map(b => `${Math.round(b[0] * 100)}–${b[1] > 1 ? "100" : Math.round(b[1] * 100)}%: prognoza ${pc(b[3])}, było ${pc(b[4])} (${b[2]} m.)`).join(" · ")}</p>` : ""}` : "";
+  const T = (K.teams || []).slice().sort((a, b) => b.pim - a.pim);
+  const teams = T.length ? `<details class="bdmore"><summary>Drużyny – minuty kar, kary, przewagi i bójki na mecz (2 sezony, bieżący liczony podwójnie)</summary><div class="bdwrap"><table class="ttab"><thead><tr><th>#</th><th>Drużyna</th><th>Min. kar</th><th>Kary</th><th>Przewagi</th><th>Bójki / mecz</th></tr></thead><tbody>
+      ${T.map((t, i) => `<tr><td>${i + 1}</td><td><b>${esc(t.t)}</b></td><td>${String(t.pim).replace(".", ",")}</td><td>${String(t.pen).replace(".", ",")}</td><td>${String(t.pp).replace(".", ",")}</td><td>${String(t.f.toFixed(2)).replace(".", ",")}</td></tr>`).join("")}</tbody></table></div></details>` : "";
+  box.innerHTML = `
+    <div class="note"><b>Kary.</b> Minuty kar, liczba kar i przewag drużyn oraz szansa na bójkę. Prognoza z ${K.n_store} meczów bieżącego i poprzedniego sezonu (zapis każdej kary):
+      ile kar bierze drużyna × ile kar wymusza rywal × historia tej pary (czy gra ostrzej niż zwykle). Średnio w lidze: <b>${String(K.lg.pim).replace(".", ",")}</b> min kar i <b>${String(K.lg.pen).replace(".", ",")}</b> kar na mecz, bójka w <b>${pc(lgF)}</b> meczów.
+      ${cal ? `<b class="ev-good">Skalibrowane</b> na ${cal.gpim.n} meczach (każdy liczony tylko z wcześniejszych).` : `<b class="ev-bad">Za mało meczów do kalibracji</b> – liczby orientacyjne.`}
+      Minuty kar liczą się zwykle z karami 10 min i karami meczu, a „przewagi” to kary rywala niezniesione karą równoczesną – sprawdź, jak liczy Twój bukmacher.</div>
+    ${G.map(g => { const gm = gmOf(g), tp = temp(g);
+      return `<div class="fgame"><div class="fh"><b>${esc(gm.label || `${g.a} @ ${g.h}`)} <span class="match">· ${esc(gm.time || "")}</span></b><span class="ktemp ${tp[0]}">${tp[1]}</span></div>
+        <div class="kchips">${chips(g)}</div>
+        <div class="kfight"><span>🥊 Bójka w meczu: <b class="big ${g.fight >= lgF * 1.5 ? "ev-good" : ""}">${pc(g.fight)}</b> <span class="match">fair ${fair(g.fight)} · „nie”: ${pc(1 - g.fight)} (fair ${fair(1 - g.fight)}) · średnio w lidze ${pc(lgF)}</span></span></div>
+        <div class="bdwrap"><table class="ttab"><thead><tr><th>Rynek</th><th>Średnio</th><th>Linia</th><th>Ponad</th><th>Poniżej</th></tr></thead><tbody>${rows(g)}</tbody></table></div>
+        ${fighters(g)}${h2h(g)}</div>`; }).join("")}
+    ${ctx}
+    ${teams}
+    <p class="match">Jak grać: rynki kar mają dużą marżę i mało informacji po stronie bukmachera – wartość bywa tam, gdzie łączy się kilka rzeczy (para, która gra ostro, bójka w ostatnim meczu, zawodnicy do bójek w składzie). Grać tylko wyraźnie powyżej „fair”.
+      Kupon na stronie nie rozlicza rynków kar – zapisz je u bukmachera.</p>`;
 }
 
 // ======================= REKORDY KARIERY ZAWODNIKA =======================
@@ -2533,6 +2631,8 @@ function renderOkazje(){
     ${renderRevenge(pool)}
 
     ${renderHometown(pool)}
+
+    ${renderHattricks(pool)}
 
     <h3 class="sec">🏁 Jubileusze w zasięgu <span class="match">– dorobek w sezonie zasadniczym NHL (tak liczy liga); setny, dwusetny… mecz albo brakuje ≤ 2 goli, 1 asysty lub ≤ 2 punktów do okrągłej liczby (1., 100., 200.…)</span></h3>
     ${ms.length ? `<div class="tbox">${ms.slice(0, 15).map(msRow).join("")}</div>${ms.length > 15 ? `<details class="bdmore"><summary>Pokaż pozostałe (${ms.length - 15})</summary><div class="tbox">${ms.slice(15).map(msRow).join("")}</div></details>` : ""}`
