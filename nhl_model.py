@@ -593,21 +593,43 @@ def form_stats(games):
 HT_SEASONS = 5     # „polowanie na hat-tricka”: bieżący + 4 poprzednie sezony
 
 
-def hattricks(all_hist, season, p3):
-    """Hat-tricki i mecze z 2 golami w ostatnich sezonach + świeże mecze z 2+ golami (do zakładki Okazje)."""
+def hattricks(all_hist, season, p3, as_of=None):
+    """Hat-tricki w ostatnich 5 sezonach (do zakładki Okazje): w których sezonach, ile sezonów z rzędu,
+    czy już w tym sezonie, ile meczów/dni od ostatniego, odstępy między nimi + świeże mecze z 2+ golami."""
     H = [g for g in all_hist if g["sidx"] < HT_SEASONS]
-    ht = [g for g in H if g["g"] >= 3]
+    ht_idx = [i for i, g in enumerate(all_hist) if g["g"] >= 3 and g["sidx"] < HT_SEASONS]
+    ht = [all_hist[i] for i in ht_idx]
     last10 = all_hist[-10:]
     r5 = sum(1 for g in last10[-5:] if g["g"] >= 2)
     r10 = sum(1 for g in last10 if g["g"] >= 2)
     if not ht and not r10 and p3 < 0.03:
         return None
-    by = {}
+    by, gps = {}, {}
+    for g in H:
+        gps[g["sidx"]] = gps.get(g["sidx"], 0) + 1
     for g in ht:
         by[g["sidx"]] = by.get(g["sidx"], 0) + 1
+    run = 0                          # zakończone sezony z rzędu z hat-trickiem (od poprzedniego wstecz)
+    for k in range(1, HT_SEASONS):
+        if by.get(k):
+            run += 1
+        elif gps.get(k):
+            break
+        else:
+            continue                 # sezon bez gry (kontuzja / jeszcze nie w NHL) nie przerywa serii
+    since_g = (len(all_hist) - 1 - ht_idx[-1]) if ht_idx else None
+    since_d = None
+    if ht and as_of:
+        try:
+            since_d = (as_of - dt.date.fromisoformat(ht[-1]["date"])).days
+        except (ValueError, TypeError):
+            pass
+    gaps = [ht_idx[i] - ht_idx[i - 1] for i in range(1, len(ht_idx))]
     return {"p3": p3, "ht": len(ht), "g2": sum(1 for g in H if g["g"] == 2), "gp": len(H),
             "last": ht[-1]["date"] if ht else "", "lastopp": ht[-1]["opp"] if ht else "",
-            "by": [[season_label(season_minus(season, k)), by.get(k, 0)] for k in range(HT_SEASONS)],
+            "by": [[season_label(season_minus(season, k)), by.get(k, 0), gps.get(k, 0)] for k in range(HT_SEASONS)],
+            "seas": sum(1 for k in range(HT_SEASONS) if by.get(k)), "run": run, "cur": by.get(0, 0),
+            "since_g": since_g, "since_d": since_d, "gaps": gaps[-6:],
             "r5": r5, "r10": r10, "l5": [g["g"] for g in reversed(last10[-5:])]}
 
 
@@ -686,7 +708,7 @@ def build_row(pl, game, games, as_of, team_dates, factors, season, gk=None):
         "rv": revenge(all_hist, team, opp, is_home, as_of),
         "htown": hometown_of(pl, team, home_team),
         "pps": pp_stats(cur, hist),
-        "htk": hattricks(all_hist, season, m["g"]["p3"]),
+        "htk": hattricks(all_hist, season, m["g"]["p3"], as_of),
         # przewagi w ostatnich meczach: [data, gole PP, punkty PP]
         "ppl": [[g["date"], g.get("ppg", 0), g.get("ppp", 0)] for g in reversed(hist[-10:])],
     }
@@ -1069,7 +1091,7 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
     import numpy as np
     global CALIB
     saved, CALIB = CALIB, None
-    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "ha", "ret", "ht5", "g2r", "h2g", "h2a", "h2p", "bd", "rv", "hto", "fat", "fat_o", "alt", "rink", "mot", "mot_o")}
+    cols = {k: [] for k in ("date", "lam_g", "lam_a", "lam_p", "lam_s", "g", "a", "p", "s", "sg", "sp", "luck", "hg", "hp", "ha", "ret", "ht5", "g2r", "htcur", "htrun", "htdue", "h2g", "h2a", "h2p", "bd", "rv", "hto", "fat", "fat_o", "alt", "rink", "mot", "mot_o")}
     names = []
     TT = []                                       # totale: (data, rodzina, prognoza surowa, wynik)
     day = start
@@ -1112,6 +1134,10 @@ def backtest(http: Http, start: dt.date, end: dt.date, workers: int, out_dir: Pa
                     cols[col].append(float(n_run))
                 cols["ht5"].append(float(hk.get("ht", 0)))
                 cols["g2r"].append(float(hk.get("r5", 0)))
+                cols["htcur"].append(float(hk.get("cur", 0)))
+                cols["htrun"].append(float(hk.get("run", 0)))
+                # „zaległość”: mecze od ostatniego hat-tricka / średni odstęp (gp/ht); -1 = brak hat-tricka
+                cols["htdue"].append(float(hk["since_g"]) / (hk["gp"] / hk["ht"]) if hk.get("ht") and hk.get("since_g") is not None else -1.0)
                 cols["luck"].append(r["luck"]["diff"])
                 cols["bd"].append(1.0 if special.is_birthday(r.get("birth", ""), day) else 0.0)
                 rv = r.get("rv")
@@ -1320,6 +1346,11 @@ def report_hattricks(D, cal):
               ("0 hat-tricków w 5 sezonach", h == 0), ("1–2 hat-tricki w 5 sezonach", (h >= 1) & (h <= 2)),
               ("3–5 hat-tricków w 5 sezonach", (h >= 3) & (h <= 5)), ("6+ hat-tricków w 5 sezonach", h >= 6),
               ("6+ hat-tricków i szansa 4%+", (h >= 6) & (p3 >= 0.04)),
+              ("hat-trick już w tym sezonie", D["htcur"] >= 1), ("w tym sezonie jeszcze bez (ma w 5 sez.)", (D["htcur"] == 0) & (h >= 1)),
+              ("hat-trick w 3+ sezonach z rzędu", D["htrun"] >= 3), ("hat-trick w 1–2 sezonach z rzędu", (D["htrun"] >= 1) & (D["htrun"] <= 2)),
+              ("niedawno (< 0,5 średniego odstępu)", (D["htdue"] >= 0) & (D["htdue"] < 0.5)),
+              ("w normie (0,5–1,5 odstępu)", (D["htdue"] >= 0.5) & (D["htdue"] <= 1.5)),
+              ("„zaległy” (> 1,5 średniego odstępu)", D["htdue"] > 1.5),
               ("bez meczu z 2+ golami w ost. 5", r == 0), ("1 mecz z 2+ golami w ost. 5", r == 1),
               ("2+ mecze z 2+ golami w ost. 5", r >= 2)]
     for name, m in groups:

@@ -2131,25 +2131,34 @@ function renderHometown(pool){
 // ---------- polowanie na hat-tricka ----------
 function p3Of(r){ const l = r.m.g.lam; return r.m.g.p3 ?? Math.max(0, 1 - Math.exp(-l) * (1 + l + l * l / 2)); }
 function renderHattricks(pool){
-  const L = pool.filter(r => r.htk && (!r.inactive || r.retOn) && (r.htk.ht >= 2 || r.htk.r5 >= 1 || p3Of(r) >= 0.04))
+  const L = pool.filter(r => r.htk && (!r.inactive || r.retOn) && (r.htk.ht >= 2 || (r.htk.seas || 0) >= 2 || r.htk.r5 >= 1 || p3Of(r) >= 0.04))
     .sort((a, b) => p3Of(b) - p3Of(a));
-  const head = `<h3 class="sec">🎩 Polowanie na hat-tricka <span class="match">– zawodnicy z dzisiejszych meczów: najwyższa szansa na 3+ gole z modelu, „specjaliści” (hat-tricki w ostatnich 5 sezonach) i świeże mecze z 2+ golami</span></h3>`;
+  const head = `<h3 class="sec">🎩 Polowanie na hat-tricka <span class="match">– zawodnicy z dzisiejszych meczów: szansa na 3+ gole z modelu, hat-tricki sezon po sezonie, czy już w tym sezonie, ile od ostatniego i świeże mecze z 2+ golami</span></h3>`;
   if(!L.length) return head + `<p class="match">${R.some(r => r.htk) ? "Dziś nikt z grających nie spełnia kryteriów." : "Dane o hat-trickach pojawią się po kolejnym przebiegu automatu."}</p>`;
-  const row = r => { const h = r.htk, p3 = p3Of(r), rate = h.gp ? h.ht / h.gp : 0;
-    const seas = h.by.filter(x => x[1] > 0).map(x => `${x[0]}: ${x[1]}`).join(", ");
+  const d3 = d => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
+  const word = n => n === 1 ? "hat-trick" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? "hat-tricki" : "hat-tricków";
+  const row = r => { const h = r.htk, p3 = p3Of(r), every = h.ht ? h.gp / h.ht : 0;
+    const seasons = h.by.map(x => `<span class="${x[1] ? "ev-good" : "match"}" title="${x[2] ?? "?"} meczów">${esc(x[0])}: <b>${x[1] ? "🎩".repeat(Math.min(x[1], 4)) + (x[1] > 4 ? "+" : "") : "–"}</b>${x[2] != null ? ` <span class="match">(${x[2]} m.)</span>` : ""}</span>`).join(" · ");
+    const due = (h.ht && h.since_g != null) ? h.since_g / every : null;
+    const dueTxt = due == null ? "" : due < 0.5 ? "niedawno" : due <= 1.5 ? "w normie" : "dłużej niż zwykle";
     const dots = h.l5.map(g => `<b class="${g >= 2 ? "ev-good" : ""}">${g}</b>`).join(" · ");
+    const tags = [];
+    if(h.cur) tags.push(`<span class="mtag win">✅ ${h.cur} ${word(h.cur)} już w tym sezonie</span>`);
+    else if(h.ht) tags.push(`<span class="mtag">⏳ w tym sezonie jeszcze bez</span>`);
+    if((h.run || 0) >= 2) tags.push(`<span class="mtag win">📅 ${h.run} ${h.run < 5 ? "sezony" : "sezonów"} z rzędu z hat-trickiem</span>`);
+    if(h.r5) tags.push(`<span class="mtag win">🔥 2+ gole w ${h.r5} z ost. 5 m.</span>`);
     return `<div class="rvrow">${avatar(r, 40)}
       <div class="tn"><a href="#" class="plink" data-id="${r.id}"><b>${esc(r.name)}</b></a> <span class="pos">${esc(r.pos)}</span>
-        ${h.ht ? `<span class="mtag win">🎩 ${h.ht} ${h.ht === 1 ? "hat-trick" : h.ht < 5 ? "hat-tricki" : "hat-tricków"} w 5 sezonach</span>` : ""}
-        ${h.r5 ? `<span class="mtag win">🔥 2+ gole w ${h.r5} z ost. 5 m.</span>` : ""}
+        ${h.ht ? `<span class="mtag win">🎩 ${h.ht} ${word(h.ht)} w 5 sezonach (w ${h.seas ?? "?"} z 5)</span>` : ""} ${tags.join(" ")}
         <small>${esc(r.team)} ${r.home ? "vs" : "@"} ${esc(r.opp)} · u nas: ${esc(plWhen(gameUtc(r)) || r.time)}${r.og ? ` · w bramce rywala ${esc(r.og.name)} (${String(r.og.sv.toFixed(3)).replace("0.", ",")})` : ""}</small>
-        <small>Gole w ost. 5 meczach (od najnowszego): ${dots}${h.r10 > h.r5 ? ` · w ost. 10: ${h.r10}× 2+ gole` : ""}</small>
-        ${h.ht ? `<small>Hat-tricki: ${esc(seas)} · ostatni ${esc(h.last.slice(8, 10))}.${esc(h.last.slice(5, 7))}.${esc(h.last.slice(0, 4))} vs ${esc(h.lastopp)} · w 5 sezonach co ${Math.round(1 / rate)}. mecz (${pc(rate)}) · meczów z 2 golami: ${h.g2} na ${h.gp}</small>` : `<small>Bez hat-tricka w 5 sezonach · meczów z 2 golami: ${h.g2} na ${h.gp}</small>`}</div>
+        <small>Sezon po sezonie: ${seasons}</small>
+        ${h.ht ? `<small>Ostatni: <b>${d3(h.last)}</b> vs ${esc(h.lastopp)} – <b>${h.since_g ?? "?"} m.</b>${h.since_d != null ? ` / ${h.since_d} dni` : ""} temu · średnio co <b>${Math.round(every)}</b> m.${dueTxt ? ` → ${dueTxt}` : ""}${(h.gaps || []).length ? ` · odstępy między hat-trickami: ${h.gaps.map(g => `<b class="${g <= 10 ? "ev-good" : ""}">${g}</b>`).join(" · ")} m.` : ""}</small>` : `<small>Bez hat-tricka w 5 sezonach</small>`}
+        <small>Mecze z 2 golami: ${h.g2} na ${h.gp} · gole w ost. 5 meczach (od najnowszego): ${dots}${h.r10 > h.r5 ? ` · w ost. 10: ${h.r10}× 2+ gole` : ""}</small></div>
       <div class="rvp"><div><small>3+ gole</small><b>${pc(p3)}</b><small>fair ${fair(p3)}</small></div><div><small>2+ gole</small><b>${pc(r.m.g.p2)}</b><small>fair ${fair(r.m.g.p2)}</small></div>${slipBtn(r, "g", true)}</div>
     </div>`; };
   return head + `<div class="tbox">${L.slice(0, 15).map(row).join("")}</div>${L.length > 15 ? `<details class="bdmore"><summary>Pokaż pozostałych (${L.length - 15})</summary><div class="tbox">${L.slice(15).map(row).join("")}</div></details>` : ""}
-    <p class="match">„fair” = kurs bez marży, przy którym zakład wychodzi na zero. Hat-trick to rzadkie zdarzenie (nawet najlepsi: 5–8% meczów), więc grać tylko wyraźnie powyżej fair.
-      Model liczy 3+ gole rozkładem Poissona – czy nie zaniża szans „specjalistów” i zawodników po meczach z 2 golami, sprawdza backtest – sekcja <i>HAT-TRICKI</i>.
+    <p class="match">„fair” = kurs bez marży. Hat-trick to rzadkie zdarzenie (nawet najlepsi: 5–8% meczów), więc grać tylko wyraźnie powyżej fair.
+      „Dłużej niż zwykle” to nie to samo co „należy mu się” – gole w kolejnych meczach są w dużej mierze niezależne. Czy cokolwiek z tego (hat-trick już w tym sezonie, kilka sezonów z rzędu, długa przerwa od ostatniego) daje przewagę nad modelem, sprawdza backtest – sekcja <i>HAT-TRICKI</i>.
       Kupon obsługuje gola 1+; rynek 3+ / 2+ gole sprawdź u bukmachera.</p>`;
 }
 

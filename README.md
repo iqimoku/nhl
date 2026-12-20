@@ -334,7 +334,9 @@ Zrób to przed postawieniem prawdziwych pieniędzy na podstawie modelu. Zastrze�
 
 ## Polowanie na hat-tricka (Okazje)
 - Sekcja „🎩 Polowanie na hat-tricka”: szansa na 3+ i 2+ gole z modelu (Poisson z kalibrowanej λ goli) z kursem fair, hat-tricki w ostatnich 5 sezonach (sezon zasadniczy, z podziałem na sezony i datą ostatniego), mecze z 2 golami oraz gole w ostatnich 5 meczach.
-- Pokazywani: szansa na 3+ ≥ 4%, albo 2+ hat-tricki w 5 sezonach, albo mecz z 2+ golami w ostatnich 5.
+- Pokazywani: szansa na 3+ ≥ 4%, albo 2+ hat-tricki w 5 sezonach, albo hat-trick w 2+ sezonach, albo mecz z 2+ golami w ostatnich 5.
+- Sezon po sezonie (liczba hat-tricków i meczów), w ilu z 5 sezonów, ile sezonów z rzędu (sezon bez gry nie przerywa), czy już w tym sezonie, ile meczów i dni od ostatniego, średni odstęp (mecze / hat-tricki) i odstępy między kolejnymi hat-trickami.
+- Backtest HAT-TRICKI dodatkowo: hat-trick już w tym sezonie / jeszcze bez, 3+ sezony z rzędu, „niedawno / w normie / zaległy” względem średniego odstępu.
 - Backtest → „HAT-TRICKI – 3+ GOLE VS MODEL”: czy Poisson nie zaniża 3+ goli – ogólnie, wg szansy, wg liczby hat-tricków w 5 sezonach i wg świeżych meczów z 2+ golami.
 
 ## Kary (zakładka 🥊 Kary, penalties.py)
