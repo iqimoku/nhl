@@ -47,6 +47,7 @@ import stars as stars_mod
 import totals as totals_mod
 import lineup as lineup_mod
 import penalties as pen_mod
+import teamage as age_mod
 
 try:
     import requests
@@ -932,6 +933,7 @@ LAST_LU = {}        # potwierdzone składy meczowe (lineup.fetch) – do strony
 LAST_PEN = None     # kary (penalties.build) – do strony
 LAST_TOT = None     # totale (totals.build) – do strony
 LAST_STARS = None   # gwiazdy, rekordy, wyścigi o trofea (stars.build) – do strony
+LAST_AGE = None     # wiek i doświadczenie drużyn (teamage.build) – do strony
 LAST_HIST = None    # historia klubów i jubileusze (history.for_teams) – do strony
 LAST_PO = None      # szanse na playoff (playoff_sim.run) – do strony
 LAST_MOT = None     # tabela i motywacja (motivation.for_games) – do strony
@@ -963,6 +965,7 @@ def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, c
         "mot": LAST_MOT,
         "po": LAST_PO,
         "hist": LAST_HIST,
+        "age": LAST_AGE,
         "stars": LAST_STARS,
         "tot": LAST_TOT,
         "pen": LAST_PEN,
@@ -1580,6 +1583,17 @@ def main(argv=None):
             print(f"Historia klubów: {len(teams)} drużyn, playoff {LAST_HIST['from']}–{LAST_HIST['last']}")
     except Exception as e:
         print(f"  ! historia klubów pominięta: {e}", file=sys.stderr)
+    global LAST_AGE
+    try:
+        if season_of(day) >= season_of(dt.date.today()):
+            LAST_AGE = age_mod.build(http, season_of(day), day, a.workers)
+            if LAST_AGE:
+                h = LAST_AGE.get("hist") or {}
+                print(f"Wiek drużyn: {len(LAST_AGE['teams'])} drużyn" + (
+                    f"; historia {h['n']} drużyno-sezonów: korelacja wiek–finisz {h['corr']} (±{h['corr_ci']}), "
+                    f"młodsze {h['young']['d']:+.3f}, starsze {h['old']['d']:+.3f}" if h else ""))
+    except Exception as e:
+        print(f"  ! wiek drużyn pominięty: {e}", file=sys.stderr)
     try:
         if season_of(day) >= season_of(dt.date.today()):
             tgp = {t: v.get("gp") for t, v in ((LAST_MOT or {}).get("teams") or {}).items()}

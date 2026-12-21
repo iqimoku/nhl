@@ -424,11 +424,20 @@ def walk_forward(store, cur_season, standings=None):
             p = agg.predict(g["h"], g["a"])
             if p:
                 R = g.get("R") or {}
-                fl, _, _ = flags(agg, g["h"], g["a"], g["d"], same_div(g["h"], g["a"]), (standings or {}).get(g["d"]),
+                fl, _, inf = flags(agg, g["h"], g["a"], g["d"], same_div(g["h"], g["a"]), (standings or {}).get(g["d"]),
                                  {g["h"]: R.get("H") or [], g["a"]: R.get("A") or []} if R else None)
+                fl["_enf"], fl["_hits"] = inf.get("enf_n"), inf.get("hits")
                 rec.append((p, g, fl))
         agg.add(g)
-    return agg, rec
+    # progi „dużo zawodników z bójkami” i „fizyczne drużyny” = górna ćwiartka meczów (nie sztywna liczba)
+    thr = {}
+    for k, key in (("enf", "_enf"), ("hits", "_hits")):
+        v = sorted(f[key] for _, _, f in rec if f.get(key) is not None)
+        if len(v) >= 100:
+            thr[k] = v[int(len(v) * 0.75)]
+            for _, _, f in rec:
+                f[k] = f.get(key) is not None and f[key] >= thr[k] and thr[k] > 0
+    return agg, rec, thr
 
 
 def _nb_r(mu, y):
@@ -617,8 +626,15 @@ def build(http, rows, games, day, season, live_season, store_path: Path, workers
                                      [g["d"] for g in store.values() if g.get("t") == 2] + [day.isoformat()])
     except Exception as e:
         print(f"  ! kary: tabela historyczna niedostępna: {e}")
-    agg, rec = walk_forward(store, season, standings)
+    agg, rec, THR = walk_forward(store, season, standings)
     cal = calibrate(rec)
+    if cal:
+        cal["thr"] = THR
+        for x in cal.get("ctx", []):
+            if x["k"] == "enf" and "enf" in THR:
+                x["lab"] = f"w składach {THR['enf']}+ zawodników z bójkami w 2 sezonach (górna ćwiartka meczów)"
+            if x["k"] == "hits" and "hits" in THR:
+                x["lab"] = f"fizyczne drużyny – hity ≥ ×{THR['hits']:.2f} średniej (górna ćwiartka meczów)".replace(".", ",")
     MULT = {x["k"]: x["m"] for x in (cal or {}).get("ctx", []) if x.get("m")}
     # agregaty bez meczów z dzisiaj i późniejszych (przy przebiegu wstecz)
     agg2 = Agg(season)
@@ -654,6 +670,10 @@ def build(http, rows, games, day, season, live_season, store_path: Path, workers
         mg = (mot or {}).get("games", {}).get(str(g["id"]), {}) if mot else {}
         fl, hist, info = flags(agg2, h, a, day.isoformat(), mg.get("div") if mg else same_div(h, a),
                                standings.get(day.isoformat()), roster)
+        if "enf" in THR:
+            fl["enf"] = (info.get("enf_n") or 0) >= THR["enf"] and THR["enf"] > 0
+        if "hits" in THR:
+            fl["hits"] = (info.get("hits") or 0) >= THR["hits"] and THR["hits"] > 0
         # mnożniki z okoliczności, które kalibracja uznała za wyraźne
         mp = {"pim": 1.0, "pen": 1.0, "fight": 1.0}
         applied = []

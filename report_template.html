@@ -2603,6 +2603,7 @@ function renderTabela(){
     <h3 class="sec">📈 Wyścig o playoff i szanse na awans <span class="match">– playoff: 3 najlepsze w dywizji (np. A1) + 2 dzikie karty (WC1, WC2); podświetlone drużyny grają dziś</span></h3>
     ${M.po ? `<p class="match">Szanse liczone przy każdym raporcie: ${M.po.sims.toLocaleString("pl-PL")} symulacji pozostałych ${M.po.games_left} meczów sezonu (siła drużyn z bilansu bramek i punktów, przewaga lodowiska, dogrywki). „Zmiana” = różnica w punktach procentowych względem poprzedniego dnia i tygodnia.</p>` : ""}
     ${confs.map(confTable).join("")}
+    ${renderAge(todayTeams)}
     ${M.hist ? (() => {
       const H = M.hist.teams, years = (Object.values(H).find(h => h && h.last10.length === 10) || {last10: []}).last10.map(x => x[0]);
       const jub = Object.entries(H).filter(([t, h]) => h && h.anniv);
@@ -2625,6 +2626,43 @@ function renderTabela(){
     ${plist(restStars, "Nikt – żadna drużyna nie ma jeszcze zapewnionego awansu w końcówce sezonu.")}
     <h4 style="margin:12px 0 6px">Przeciw drużynom bez szans</h4>
     ${plist(vsTank, "Dziś nikt nie gra przeciw drużynie bez szans na playoff.")}`;
+}
+
+// ---------- wiek i doświadczenie drużyn ----------
+function renderAge(todayTeams){
+  const A = M.age;
+  if(!A || !A.teams) return "";
+  const T = Object.entries(A.teams).map(([t, v]) => ({t, ...v})).sort((a, b) => a.age - b.age);
+  const f1 = x => x == null ? "–" : String(x.toFixed(1)).replace(".", ",");
+  const pq = t => (typeof poT === "function" && M.po) ? poT(t) : null;
+  const mt = t => (M.mot && M.mot.teams || {})[t];
+  const wolves = T.filter(x => { const q = pq(x.t); return x.age_rank <= 10 && q && q.p >= 0.1 && q.p <= 0.9; });
+  const vets = T.filter(x => { const q = pq(x.t); return x.age_rank >= 23 && q && q.p >= 0.1 && q.p <= 0.9; });
+  const H = A.hist;
+  let hist = "";
+  if(H){
+    const diff = H.young.d - H.old.d, se = Math.sqrt(H.young.se ** 2 + H.old.se ** 2);
+    const verdict = Math.abs(diff) > se
+      ? (diff > 0 ? `<b class="ev-good">Tak – młodsze drużyny wyraźnie lepiej finiszują</b>` : `<b class="ev-bad">Odwrotnie – starsze drużyny lepiej finiszują</b>`)
+      : `<b>Brak wyraźnego efektu</b> – różnica mieści się w granicach przypadku`;
+    const pp = x => `${x >= 0 ? "+" : "−"}${String(Math.abs(x * 100).toFixed(1)).replace(".", ",")} pp`;
+    const sz = x => `${String(x).slice(0, 4)}/${String(x).slice(6, 8)}`;
+    hist = `<div class="note"><b>Czy młode drużyny finiszują lepiej?</b> ${H.n} drużyno-sezonów (${sz(H.seasons[0])}–${sz(H.seasons[1])}), wiek liczony względem średniej ligi w danym sezonie. Miara: % punktów w 2. połowie sezonu minus w 1. połowie.<br>
+      Najmłodsza ćwiartka (średnio ${f1(H.young.age)} lat): <b>${pp(H.young.d)}</b> <span class="match">±${String((H.young.se * 100).toFixed(1)).replace(".", ",")}</span> ·
+      najstarsza (${f1(H.old.age)} lat): <b>${pp(H.old.d)}</b> <span class="match">±${String((H.old.se * 100).toFixed(1)).replace(".", ",")}</span> ·
+      korelacja wiek–finisz ${String(H.corr).replace(".", ",")} <span class="match">(±${String(H.corr_ci).replace(".", ",")})</span> → ${verdict}.<br>
+      Drużyny „na kresce” w połowie sezonu (${Math.round(H.bubble.range[0] * 100)}–${Math.round(H.bubble.range[1] * 100)}% punktów): młodsza połowa awansowała w <b>${pc(H.bubble.young.po)}</b> przypadków (${H.bubble.young.n}), starsza w <b>${pc(H.bubble.old.po)}</b> (${H.bubble.old.n}).</div>`;
+  }
+  const card = x => { const q = pq(x.t), m = mt(x.t);
+    return `<div class="msrow"><div class="tn"><b>${esc(x.t)}</b> ${m ? motTag(m) : ""} <span class="mtag">wiek ${f1(x.age)} (${x.age_rank}. najmłodsza)</span>
+      <small>Szansa na playoff ${q ? pct0(q.p) : "–"} · U25 gra ${pc(x.u25)} minut · średnio ${f1(x.po)} meczów playoff w karierze (${x.po_rank}. najmniej) · ${pc(x.po0 || 0)} minut grają zawodnicy bez playoff${x.g_age ? ` · bramkarz ${f1(x.g_age)} l.` : ""}</small></div></div>`; };
+  return `<h3 class="sec">🐺 Wiek i doświadczenie drużyn <span class="match">– obecne składy, wiek ważony minutami gry w tym sezonie; doświadczenie = mecze playoff w karierze od 2005/06</span></h3>
+    ${hist}
+    ${wolves.length ? `<h4 style="margin:10px 0 6px">🐺 Głodne wilki – młode drużyny w walce o playoff (szansa 10–90%)</h4><div class="tbox">${wolves.map(card).join("")}</div>` : ""}
+    ${vets.length ? `<h4 style="margin:10px 0 6px">🧓 Wyjadacze – najstarsze drużyny w walce o playoff</h4><div class="tbox">${vets.map(card).join("")}</div>` : ""}
+    <details class="bdmore"><summary>Wszystkie drużyny – od najmłodszej (${T.length})</summary><div class="bdwrap"><table class="mtab"><thead><tr><th>#</th><th>Drużyna</th><th>Wiek</th><th>Top 6 (minuty)</th><th>U25</th><th>30+</th><th>Mecze PO śr.</th><th>Bez PO</th><th>Bramkarz</th><th>Szansa PO</th></tr></thead><tbody>
+      ${T.map((x, i) => { const q = pq(x.t); return `<tr class="${todayTeams.has(x.t) ? "today" : ""}"><td>${i + 1}</td><td><b>${esc(x.t)}</b></td><td><b>${f1(x.age)}</b></td><td>${f1(x.top6)}</td><td>${pc(x.u25)}</td><td>${pc(x.o30)}</td><td>${f1(x.po)}</td><td>${x.po0 == null ? "–" : pc(x.po0)}</td><td>${f1(x.g_age)}</td><td>${q ? pct0(q.p) : "–"}</td></tr>`; }).join("")}</tbody></table></div></details>
+    <p class="match">Wiek ważony minutami = kto naprawdę gra, nie kto jest na liście. U25 / 30+ = udział minut zawodników poniżej 25 / od 30 lat. To tło do typowania (np. motywacja, zmęczenie w końcówce) – procenty modelu tego nie zmieniają.</p>`;
 }
 
 function renderOkazje(){
