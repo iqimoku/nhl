@@ -2468,7 +2468,7 @@ function renderGwiazdy(){
         <b class="v">${val}</b>${r && k && !r.inactive ? slipBtn(r, k) : ""}</div>`; }).join("")}</div>`;
   // serie z punktem – zawodnicy z dzisiejszych meczów
   const strk = R.filter(r => r.streak && (r.streak.hot_p || 0) >= 5).sort((a, b) => b.streak.hot_p - a.streak.hot_p).slice(0, 10);
-  const pass = (S.passing || []).slice().sort((a, b) => a.need - b.need || a.rank - b.rank);
+  const pass = (S.passing || []).slice().sort((a, b) => (a.when === "season" ? 0 : 1) - (b.when === "season" ? 0 : 1) || a.target - b.target || a.need - b.need);
   const KN = {p: "punktów", g: "goli", a: "asyst"};
   const eq = S.elc_med || {};
   const ok = (cond) => cond == null ? "–" : cond ? "<b class='ev-good'>✓</b>" : "<span class='ev-bad'>✗</span>";
@@ -2482,12 +2482,18 @@ function renderGwiazdy(){
 
     <h3 class="sec">🥇 Wyścigi o trofea <span class="match">– top 5 w kategorii; „dziś” = gra w dzisiejszym meczu</span></h3>
     <div class="races">${(S.races || []).map(raceCard).join("")}</div>
-    <h3 class="sec">📜 Lista wszech czasów <span class="match">– kto może wkrótce wyprzedzić kolejnego zawodnika w historii NHL (sezon zasadniczy)</span></h3>
-    ${pass.length ? `<div class="tbox">${pass.map(x => { const r = rowById(x.id); const lam = r && r.m[x.k] ? r.m[x.k].lam : null;
+    <h3 class="sec">📜 Lista wszech czasów <span class="match">– tylko kamienie milowe: wejście do top 10 i awans na miejsca 5 → 1 (sezon zasadniczy, punkty / gole / asysty)</span></h3>
+    ${(() => {
+      const card = x => { const r = rowById(x.id); const lam = r && r.m[x.k] ? r.m[x.k].lam : null;
+        const goal = x.kind === "top10" ? `🔟 wejście do top 10` : x.target === 1 ? `👑 1. miejsce w historii` : `🏅 awans na ${x.target}. miejsce`;
         return `<div class="rvrow"><div class="tn">${r ? `<a href="#" class="plink" data-id="${x.id}"><b>${esc(x.name)}</b></a>` : `<b>${esc(x.name)}</b>`} <span class="match">${esc(x.team)}</span>
-          <small>${x.rank}. miejsce wszech czasów (${KN[x.k]}): ${x.val} · przed nim ${esc(x.next)} (${x.next_val}) · do wyprzedzenia: <b>${x.need}</b>${x.need > 1 ? `, do wyrównania: ${x.need - 1}` : ""}</small>${todayLine(x.id, x.k)}</div>
-          ${lam != null && !r.inactive ? `<div class="rvp"><div><small>Wyprzedzi dziś</small><b>${pc(poisGe(lam, x.need))}</b></div></div>` : ""}</div>`; }).join("")}</div>`
-      : `<p class="match">Nikt z aktywnych nie jest teraz o krok od kolejnego miejsca na liście wszech czasów (top 250).</p>`}
+            <span class="mtag ${x.when === "season" ? "win" : ""}">${goal} (${KN[x.k]})</span>
+            <small>Teraz ${x.rank}. miejsce: <b>${x.val}</b> · ${x.target}. miejsce: ${esc(x.next)} (${x.next_val}) · brakuje <b>${x.need}</b>${x.need > 1 ? ` (remis: ${x.need - 1})` : ""}</small>
+            <small>${x.eta ? `W obecnym tempie ok. <b>${x.eta}</b> ${x.eta === 1 ? "mecz" : "meczów"} · ` : ""}prognoza do końca sezonu: +${String(x.rem).replace(".", ",")} → ${x.when === "season" ? `<b class="ev-good">w tym sezonie</b>` : `raczej w przyszłym sezonie`}</small>${todayLine(x.id, x.k)}</div>
+          ${lam != null && !r.inactive ? `<div class="rvp"><div><small>Dziś ${x.need === 1 ? "wyprzedzi" : `+${x.need}`}</small><b>${pc(poisGe(lam, x.need))}</b></div></div>` : ""}</div>`; };
+      return pass.length ? `<div class="tbox">${pass.map(card).join("")}</div>`
+        : `<p class="match">Żaden aktywny zawodnik nie jest w zasięgu top 10 ani awansu na miejsca 1–5 w tym lub przyszłym sezonie.</p>`;
+    })()}
     <h3 class="sec">🧤 Młodzi bramkarze – bonusy „A” z kontraktu debiutanta <span class="match">– kandydaci do 25 lat; kontrakt sprawdź na PuckPedii</span></h3>
     ${(S.elc_goalies || []).length ? `<div class="bdwrap"><table class="mtab"><thead><tr><th>Bramkarz</th><th>Wiek</th><th>M</th><th>Zwycięstwa (prognoza) / 20</th><th>Shutouty (prognoza) / mediana ${eq.so != null ? String(eq.so).replace(".", ",") : "–"}</th><th>Skut. obron / mediana ${eq.sv ? eq.sv.toFixed(3).replace("0.", ",") : "–"}</th><th>GAA / mediana ${eq.gaa != null ? String(eq.gaa).replace(".", ",") : "–"}</th><th>Minuty (prognoza) / 1800</th></tr></thead><tbody>
       ${S.elc_goalies.map(x => `<tr><td><b>${esc(x.name)}</b> <span class="match">${esc(x.team)}</span></td><td>${x.age}</td><td>${x.gp}</td>

@@ -358,3 +358,7 @@ Zrób to przed postawieniem prawdziwych pieniędzy na podstawie modelu. Zastrze�
 - Obecne składy (roster/current) ważone minutami gry w tym sezonie (skater/summary): wiek, wiek top 6, udział minut U25 i 30+, średnie mecze playoff w karierze od 2005/06 (skater/summary gameTypeId=3, zsumowane), udział minut zawodników bez playoff, wiek bramkarza nr 1.
 - „🐺 Głodne wilki”: 10 najmłodszych drużyn z szansą na playoff 10–90%; „🧓 Wyjadacze”: 10 najstarszych w tej samej sytuacji.
 - Historia 10 zakończonych sezonów (rostery i TOI sezonu, wymieniani zawodnicy dzieleni równo): wiek względem średniej sezonu vs różnica % punktów 2. − 1. połowa sezonu (ćwiartki, korelacja) oraz awans do playoff drużyn „na kresce” (47–57% pkt w połowie sezonu) – młodsza vs starsza połowa. Pierwszy przebieg pobiera ok. 700 rzeczy jednorazowo (potem z pamięci podręcznej).
+
+## Lista wszech czasów – tylko kamienie milowe (Gwiazdy)
+- Pokazywane wyłącznie: wejście do top 10 (zawodnik z miejsca 11+ vs 10. miejsce) i awans na miejsca 5 → 1 (zawodnik z miejsc 2–6 vs miejsce wyżej); przesuwanie się na miejscach 7–10 i poza dziesiątką pomijamy.
+- Tylko gdy realne w tym lub przyszłym sezonie (prognoza do końca sezonu + pełny sezon w obecnym tempie); przy każdym: ile brakuje, ile meczów w obecnym tempie, „w tym sezonie / raczej w przyszłym” i szansa, że stanie się to dziś.

@@ -9,6 +9,7 @@ Prognoza na koniec sezonu: obecny dorobek + tempo na mecz × pozostałe mecze dr
 from __future__ import annotations
 
 import datetime as dt
+import math
 from urllib.parse import quote
 
 STATS = "https://api.nhle.com/stats/rest/en"
@@ -105,6 +106,39 @@ def cum_log(http, pid, season):
     return out
 
 
+def milestones(sk, lists):
+    """Kamienie milowe listy wszech czasów: wejście do top 10 i awans na miejsca 5…1 (w tym lub przyszłym sezonie)."""
+    passing = []
+    active = {x["id"]: x for x in sk}
+    for prop, k in (("points", "p"), ("goals", "g"), ("assists", "a")):
+        lst = lists.get(prop) or []
+        for i, x in enumerate(lst):
+            me = active.get(x["id"])
+            if not me or i == 0:
+                continue
+            rank = i + 1
+            if rank > 10:
+                tgt_i, kind = 9, "top10"                          # cel: 10. miejsce
+            elif rank <= 6:
+                tgt_i, kind = i - 1, "top5"                       # cel: miejsce wyżej (5., 4., 3., 2., 1.)
+            else:
+                continue                                          # 7.–10.: przesuwanie się w dziesiątce pomijamy
+            above = lst[tgt_i]
+            need = above["val"] - x["val"] + 1                    # tyle, by wyprzedzić (remis = need-1)
+            if need <= 0:
+                continue
+            rate = me[k] / me["gp"] if me.get("gp") else 0.0
+            rem = max(0.0, me["proj"][k] - me[k])                 # prognoza: ile jeszcze w tym sezonie
+            eta = math.ceil(need / rate) if rate > 0 else None
+            when = "season" if need <= rem else ("next" if need <= rem + 84 * rate else None)
+            if not when:
+                continue
+            passing.append({"id": x["id"], "name": x["name"], "team": me["team"], "k": k, "kind": kind,
+                            "rank": rank, "target": tgt_i + 1, "val": x["val"], "next": above["name"],
+                            "next_val": above["val"], "need": need, "rem": round(rem, 1), "eta": eta, "when": when})
+    return passing
+
+
 def build(http, day: dt.date, season: int, team_gp: dict, total_games: int, quiet=False):
     sk = skaters(http, season)
     if not sk:
@@ -172,22 +206,14 @@ def build(http, day: dt.date, season: int, team_gp: dict, total_games: int, quie
     except Exception:
         chart = None
 
-    # lista wszech czasów: kto jest tuż za kimś
-    passing = []
-    active = {x["id"]: x for x in sk}
-    for prop, k in (("points", "p"), ("goals", "g"), ("assists", "a")):
+    # lista wszech czasów: liczą się tylko kamienie milowe – wejście do top 10 i awans na miejsca 5…1
+    lists = {}
+    for prop in ("points", "goals", "assists"):
         try:
-            lst = alltime(http, season, prop)
+            lists[prop] = alltime(http, season, prop, top=100)
         except Exception:
-            continue
-        for i, x in enumerate(lst):
-            if x["id"] not in active or i == 0:
-                continue
-            above = lst[i - 1]
-            need = above["val"] - x["val"] + 1                    # tyle, by wyprzedzić (remis = need-1)
-            if 0 < need <= NEED_ALLTIME[prop] + 1:
-                passing.append({"id": x["id"], "name": x["name"], "team": active[x["id"]]["team"], "k": k,
-                                "rank": i + 1, "val": x["val"], "next": above["name"], "next_val": above["val"], "need": need})
+            pass
+    passing = milestones(sk, lists)
 
     # bramkarze na kontraktach debiutanckich – kandydaci po wieku (API nie podaje kontraktów)
     elc = []
