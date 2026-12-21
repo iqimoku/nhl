@@ -1487,8 +1487,9 @@ def main(argv=None):
         day = dt.date.fromisoformat(a.date)
     else:
         now = dt.datetime.now(TZ_PL)
-        # w nocy (przed 9:00) trwają jeszcze mecze z poprzedniej daty – przebieg „składy” dotyczy właśnie ich
-        day = (now - dt.timedelta(days=1)).date() if now.hour < 9 else now.date()
+        # w nocy (przed 6:00 w Polsce) trwają jeszcze mecze z poprzedniej daty – przebiegi „składy” (00:30, 02:30)
+        # dotyczą właśnie ich; od 6:00 wszystkie mecze z poprzedniej nocy są już zakończone → raport na nowy dzień
+        day = (now - dt.timedelta(days=1)).date() if now.hour < 6 else now.date()
     site = None
     if a.site:
         site = (base / a.site) if not Path(a.site).is_absolute() else Path(a.site)
@@ -1552,9 +1553,12 @@ def main(argv=None):
         print(f"  ! totale pominięte: {e}", file=sys.stderr)
     global LAST_PEN
     try:
+        # streszczenia meczów i tabele historyczne trzymamy w pamięci podręcznej (nie w repo – nie puchnie);
+        # stary plik docs/pen_games.json jest jednorazowo przenoszony
         LAST_PEN = pen_mod.build(http, rows, games, day, season_of(day), season_of(dt.date.today()),
-                                 (site / "pen_games.json") if site else (http.cache / "pen_games.json"),
-                                 a.workers, LAST_MOT)
+                                 http.cache / "pen_games.json", a.workers, LAST_MOT,
+                                 legacy=(site / "pen_games.json") if site else None,
+                                 stand_path=http.cache / "pen_standings.json")
         if LAST_PEN and LAST_PEN.get("cal"):
             c = LAST_PEN["cal"]
             print(f"Kary: {LAST_PEN['n_store']} meczów w danych, kalibracja na {c['gpim']['n']} – skala minut kar {c['gpim']['a']}, "

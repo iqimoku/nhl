@@ -2281,11 +2281,19 @@ function renderKary(){
   const temp = g => { const r = g.mu.gpim / (K.lg.pim || 1), f = g.fight / (lgF || 1);
     return f >= 1.5 || r >= 1.2 ? ["hot", "🔥 iskrzy"] : f >= 1.2 || r >= 1.08 ? ["warm", "🌡️ podwyższona temperatura"] : ["cold", "❄️ spokojny"]; };
   const gmOf = g => M.games.find(x => String(x.id) === String(g.id)) || {};
-  const LAB = (g, k) => ({gpim: "Minuty kar w meczu", gpen: "Kary w meczu", pen_a: `Kary ${g.a}`, pen_h: `Kary ${g.h}`, pp_a: `Przewagi ${g.a}`, pp_h: `Przewagi ${g.h}`, pim_a: `Minuty kar ${g.a}`, pim_h: `Minuty kar ${g.h}`})[k];
-  const rows = g => ["gpim", "gpen", "pen_a", "pen_h", "pp_a", "pp_h", "pim_a", "pim_h"].filter(k => g.lines[k]).map(k => g.lines[k].map(([l, p], i) => `<tr>${i === 0 ? `<td class="mk" rowspan="${g.lines[k].length}"><b>${esc(LAB(g, k))}</b></td><td rowspan="${g.lines[k].length}"><span class="mu">${String(g.mu[k].toFixed(1)).replace(".", ",")}</span></td>` : ""}
+  const LAB = (g, k) => ({gpim: "Minuty kar w meczu", gpen: "Kary w meczu (wszystkie)", gmin: "Kary 2 min w meczu", gmaj: "Kary 5 min w meczu", gmis: "Kary 10 min w meczu", pen_a: `Kary ${g.a}`, pen_h: `Kary ${g.h}`, pp_a: `Przewagi ${g.a}`, pp_h: `Przewagi ${g.h}`, pim_a: `Minuty kar ${g.a}`, pim_h: `Minuty kar ${g.h}`})[k];
+  const rows = g => ["gpim", "gpen", "gmin", "gmaj", "gmis", "pen_a", "pen_h", "pp_a", "pp_h", "pim_a", "pim_h"].filter(k => g.lines[k]).map(k => g.lines[k].map(([l, p], i) => `<tr>${i === 0 ? `<td class="mk" rowspan="${g.lines[k].length}"><b>${esc(LAB(g, k))}</b></td><td rowspan="${g.lines[k].length}"><span class="mu">${String(g.mu[k].toFixed(1)).replace(".", ",")}</span></td>` : ""}
       <td>${fmtL(l)}</td><td><b>${pc(p)}</b> <span class="match">fair ${fair(p)}</span></td><td><b>${pc(1 - p)}</b> <span class="match">fair ${fair(1 - p)}</span></td></tr>`).join("")).join("");
-  const chips = g => { const c = [], f = g.flags, mt = (M.mot || {}).teams || {};
-    if(f.div) c.push("🏒 rywal z dywizji");
+  const chips = g => { const c = [], f = g.flags, mt = (M.mot || {}).teams || {}, inf = g.info || {}, sd = inf.stand;
+    if(f.tight_div && sd) c.push(`⚔️ zacięta walka w dywizji – ${Math.abs(sd.h.pts - sd.a.pts)} pkt różnicy`);
+    else if(f.div) c.push("🏒 rywal z dywizji");
+    if(f.race_both) c.push("🎯 obie drużyny w walce o playoff");
+    if(f.out_any && sd) c.push(`🏳️ ${sd.h.dist <= -12 ? g.h : g.a} bez szans (${Math.abs(Math.min(sd.h.dist, sd.a.dist))} pkt pod kreską)`);
+    if(f.late) c.push("⏳ końcówka sezonu");
+    if(f.rematch) c.push(`🔁 rewanż po ${inf.rematch_days} dniach`);
+    if(f.fpair) (inf.fpairs || []).forEach(x => c.push(`🥊 ${x[0]} i ${x[1]} bili się ${d2(x[2])}`));
+    if(f.enf) c.push(`💪 ${inf.enf_n} zawodników z bójkami w składach`);
+    if(f.hits) c.push(`💥 fizyczne drużyny – hity ×${String(inf.hits).replace(".", ",")} średniej`);
     if(f.lastfight) c.push("🥊 bójka w ostatnim meczu tej pary");
     else if(f.lastmaj) c.push("🟥 major / kara dyscyplinarna w ostatnim meczu");
     if(f.blowout) c.push("💥 ostatni mecz pary rozstrzygnięty 4+ golami – możliwe porachunki");
@@ -2293,10 +2301,10 @@ function renderKary(){
     if(f.b2b_h) c.push(`😮‍💨 ${g.h} gra dzień po dniu`);
     if(g.h2h_f >= 1.1) c.push(`📈 ta para gra ostrzej niż zwykle (×${String(g.h2h_f).replace(".", ",")})`);
     if(g.h2h_f <= 0.9) c.push(`📉 ta para gra spokojniej niż zwykle (×${String(g.h2h_f).replace(".", ",")})`);
-    [g.a, g.h].forEach(t => { const x = mt[t]; if(!x) return;
-      if(x.tag === "tank" || x.tag === "elim") c.push(`🏳️ ${t} bez szans na playoff – mniej do stracenia`);
-      else if(x.tag === "race") c.push(`⚖️ ${t} w walce o playoff – każda kara boli`); });
-    return c.map(x => `<span class="mtag">${esc(x)}</span>`).join(""); };
+    const FL = {pim: "min. kar", pen: "kary", fight: "bójka"};
+    const adj = (g.adj || []).map(([k, m]) => { const lab = ((cal && cal.ctx) || []).find(x => x.k === k);
+      return `${esc(lab ? lab.lab.split(" (")[0] : k)}: ${Object.entries(m).map(([fk, v]) => `${FL[fk]} ×${String(v.toFixed(2)).replace(".", ",")}`).join(", ")}`; });
+    return c.map(x => `<span class="mtag">${esc(x)}</span>`).join("") + (adj.length ? `<div class="match" style="flex-basis:100%">✔️ W prognozie uwzględnione (sprawdzone na historii): ${adj.join(" · ")}</div>` : ""); };
   const fighters = g => g.fighters.length ? `<div class="match" style="margin-top:6px"><b>Zawodnicy do bójek w składzie</b> (bójki w 2 sezonach):</div>
       <div class="tbox">${g.fighters.map(x => `<div class="msrow"><div class="tn"><a href="#" class="plink" data-id="${x.id}"><b>${esc(x.name)}</b></a> <span class="match">${esc(x.team)}</span>
         <span class="mtag ${x.n >= 4 ? "win" : ""}">🥊 ${x.n} ${x.n === 1 ? "bójka" : x.n < 5 ? "bójki" : "bójek"}${x.cur ? `, w tym sezonie ${x.cur}` : ""}</span>
@@ -2304,11 +2312,16 @@ function renderKary(){
     : `<p class="match">W składach nie ma zawodników, którzy bili się w ostatnich 2 sezonach.</p>`;
   const h2h = g => g.h2h.length ? `<details class="bdmore"><summary>Ostatnie mecze tej pary (${g.h2h.length})</summary><div class="bdwrap"><table class="ttab"><thead><tr><th>Data</th><th>Mecz</th><th>Min. kar</th><th>Kary</th><th>Majory</th><th>Dyscypl.</th><th>Bójki</th></tr></thead><tbody>
       ${g.h2h.map(x => `<tr><td>${d2(x.d)}</td><td>${esc(x.a)} ${x.as ?? "?"}:${x.hs ?? "?"} ${esc(x.h)}</td><td><b>${x.pim}</b></td><td>${x.pen}</td><td>${x.maj}</td><td>${x.mis}</td><td>${x.F.length ? x.F.map(f => `${esc(f[0])} – ${esc(f[1])} (${f[2]}. tercja)`).join("<br>") : "–"}</td></tr>`).join("")}</tbody></table></div></details>` : "";
-  const ctx = cal && cal.ctx ? `<h3 class="sec">🔬 Co naprawdę podnosi kary <span class="match">– ${cal.gpim.n} meczów z 2 sezonów, każdy prognozowany tylko z wcześniejszych; wskaźnik = wynik / prognoza modelu</span></h3>
-      <div class="bdwrap"><table class="ttab"><thead><tr><th>Okoliczność</th><th>Mecze</th><th>Minuty kar</th><th>Bójka: prognoza → było</th><th>Bójki ×</th></tr></thead><tbody>
-      ${cal.ctx.map(x => x.pim == null ? `<tr><td>${esc(x.lab)}</td><td>${x.n}</td><td colspan="3" class="match">za mało danych</td></tr>`
-        : `<tr><td>${esc(x.lab)}</td><td>${x.n}</td><td><b class="${x.pim >= 1.05 ? "ev-good" : x.pim <= 0.95 ? "ev-bad" : ""}">×${String(x.pim).replace(".", ",")}</b></td><td>${pc(x.fight_pred)} → <b>${pc(x.fight_act)}</b></td><td><b class="${x.fight - x.se > 1 ? "ev-good" : x.fight + x.se < 1 ? "ev-bad" : ""}">×${String(x.fight).replace(".", ",")}</b> <span class="match">±${String(x.se).replace(".", ",")}</span></td></tr>`).join("")}</tbody></table></div>
-      <p class="match">×1,00 = model już to uwzględnia. Zielone = w takich meczach kar/bójek jest wyraźnie więcej, niż model zakłada (tam szukać „over” i „bójka – tak”); czerwone = mniej. Przy bójkach liczy się, czy ± nie przekracza różnicy od 1 – inaczej to może być przypadek.</p>
+  const xf = (v, se) => v == null ? "–" : `<b class="${v - 1 > se ? "ev-good" : 1 - v > se ? "ev-bad" : ""}">×${String(v.toFixed(2)).replace(".", ",")}</b> <span class="match">±${String((se || 0).toFixed(2)).replace(".", ",")}</span>`;
+  const FL2 = {pim: "min. kar", pen: "kary", fight: "bójka"};
+  const ctx = cal && cal.ctx ? `<h3 class="sec">🔬 Co naprawdę podnosi kary <span class="match">– ${cal.gpim.n} meczów z 2 sezonów, każdy prognozowany tylko z wcześniejszych; wskaźnik = wynik / prognoza modelu bez tej okoliczności</span></h3>
+      <div class="bdwrap"><table class="ttab"><thead><tr><th>Okoliczność</th><th>Mecze</th><th>Minuty kar</th><th>Kary 2 min</th><th>Bójka: prognoza → było</th><th>Bójka ×</th><th>W prognozie</th></tr></thead><tbody>
+      ${cal.ctx.map(x => x.pim == null ? `<tr><td>${esc(x.lab)}</td><td>${x.n}</td><td colspan="5" class="match">${x.n ? "za mało danych" : "brak danych (pojawią się po pobraniu historii)"}</td></tr>`
+        : `<tr><td>${esc(x.lab)}</td><td>${x.n}</td><td>${xf(x.pim, x.se_pim)}</td><td>${xf(x.pen, x.se_pen)}</td><td>${pc(x.fight_pred)} → <b>${pc(x.fight_act)}</b></td><td>${xf(x.fight, x.se_fight)}</td>
+          <td>${Object.entries(x.m || {}).filter(([, v]) => Math.abs(v - 1) >= 0.005).map(([fk, v]) => `${FL2[fk]} ×${String(v.toFixed(2)).replace(".", ",")}`).join(", ") || `<span class="match">nie – w granicach przypadku</span>`}</td></tr>`).join("")}</tbody></table></div>
+      <p class="match">×1,00 = model już to uwzględnia. Zielone = wyraźnie więcej kar / bójek niż prognoza bez tej okoliczności, czerwone = mniej; ± to granica przypadku. Okoliczność wchodzi do prognozy („W prognozie”) tylko, gdy efekt wychodzi poza tę granicę i jest co najmniej 80 meczów (przy samej granicy – ze zmniejszonym mnożnikiem);
+        nakładające się okoliczności (np. dywizja i zacięta walka w dywizji) są dopasowywane po kolei, żeby nie liczyć ich podwójnie. Przelicza się przy każdej aktualizacji.</p>
+      ${["gmaj", "gmis"].filter(k => cal[k] && (cal[k].bins || []).length).map(k => `<p class="match"><b>Trafność: kara ${k === "gmaj" ? "5" : "10"} min w meczu:</b> ${cal[k].bins.map(b => `prognoza ${pc(b[3])} → było ${pc(b[4])} (${b[2]} m.)`).join(" · ")}</p>`).join("")}
       ${cal.fight_bins && cal.fight_bins.length ? `<p class="match"><b>Trafność prognozy bójki:</b> ${cal.fight_bins.map(b => `${Math.round(b[0] * 100)}–${b[1] > 1 ? "100" : Math.round(b[1] * 100)}%: prognoza ${pc(b[3])}, było ${pc(b[4])} (${b[2]} m.)`).join(" · ")}</p>` : ""}` : "";
   const T = (K.teams || []).slice().sort((a, b) => b.pim - a.pim);
   const teams = T.length ? `<details class="bdmore"><summary>Drużyny – minuty kar, kary, przewagi i bójki na mecz (2 sezony, bieżący liczony podwójnie)</summary><div class="bdwrap"><table class="ttab"><thead><tr><th>#</th><th>Drużyna</th><th>Min. kar</th><th>Kary</th><th>Przewagi</th><th>Bójki / mecz</th></tr></thead><tbody>
@@ -2317,6 +2330,8 @@ function renderKary(){
     <div class="note"><b>Kary.</b> Minuty kar, liczba kar i przewag drużyn oraz szansa na bójkę. Prognoza z ${K.n_store} meczów bieżącego i poprzedniego sezonu (zapis każdej kary):
       ile kar bierze drużyna × ile kar wymusza rywal × historia tej pary (czy gra ostrzej niż zwykle). Średnio w lidze: <b>${String(K.lg.pim).replace(".", ",")}</b> min kar i <b>${String(K.lg.pen).replace(".", ",")}</b> kar na mecz, bójka w <b>${pc(lgF)}</b> meczów.
       ${cal ? `<b class="ev-good">Skalibrowane</b> na ${cal.gpim.n} meczach (każdy liczony tylko z wcześniejszych).` : `<b class="ev-bad">Za mało meczów do kalibracji</b> – liczby orientacyjne.`}
+      Na mecz: <b>${String((K.lg.min ?? 0).toFixed(1)).replace(".", ",")}</b> kar 2 min, kara 5 min w <b>${pc(K.lg.maj || 0)}</b> meczów, kara 10 min w <b>${pc(K.lg.mis || 0)}</b>.
+      Kary 2 min = mniejsze (z podwójnymi 2+2 i karami dla ławki), 5 min = większe (głównie bójki – przychodzą parami, stąd „ponad 1,5” prawie tyle co „ponad 0,5”), 10 min = dyscyplinarne i meczu.
       Minuty kar liczą się zwykle z karami 10 min i karami meczu, a „przewagi” to kary rywala niezniesione karą równoczesną – sprawdź, jak liczy Twój bukmacher.</div>
     ${G.map(g => { const gm = gmOf(g), tp = temp(g);
       return `<div class="fgame"><div class="fh"><b>${esc(gm.label || `${g.a} @ ${g.h}`)} <span class="match">· ${esc(gm.time || "")}</span></b><span class="ktemp ${tp[0]}">${tp[1]}</span></div>

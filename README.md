@@ -340,7 +340,7 @@ Zrób to przed postawieniem prawdziwych pieniędzy na podstawie modelu. Zastrze�
 - Backtest → „HAT-TRICKI – 3+ GOLE VS MODEL”: czy Poisson nie zaniża 3+ goli – ogólnie, wg szansy, wg liczby hat-tricków w 5 sezonach i wg świeżych meczów z 2+ golami.
 
 ## Kary (zakładka 🥊 Kary, penalties.py)
-- Dane: zapis przebiegu każdego zakończonego meczu bieżącego i poprzedniego sezonu (kary 2/4/5/10 min, bójki, kto z kim). Streszczenia w `docs/pen_games.json` – raz streszczony mecz nie jest pobierany ponownie (pierwszy przebieg: ok. 1900 meczów, kilka minut dłużej).
+- Dane: zapis przebiegu każdego zakończonego meczu bieżącego i poprzedniego sezonu (kary 2/4/5/10 min, bójki, kto z kim, hity, składy). Streszczenia w pamięci podręcznej (`cache/pen_games.json`, wersja 2) – raz streszczony mecz nie jest pobierany ponownie; stary `docs/pen_games.json` jest jednorazowo przenoszony i usuwany (repo nie puchnie). Tabela z dnia przed każdym meczem: `cache/pen_standings.json`.
 - Prognoza meczu: kary drużyny = średnia ligi × ile kar bierze drużyna × ile kar wymusza rywal × historia pary (ściągane do średniej). Tak samo minuty kar i przewagi (kary rywala niezniesione karą równoczesną).
 - Bójka w meczu: Poisson, μ = średnia ligi × bójki w meczach gospodarza × bójki w meczach gościa × historia pary; kalibracja μ = a·μᵇ.
 - Kalibracja przy każdym przebiegu: każdy mecz z 2 sezonów prognozowany tylko z wcześniejszych → skala i rozrzut (ujemny dwumianowy; minuty kar w jednostkach po 2 min) oraz tabela „Co naprawdę podnosi kary” (rywal z dywizji, bójka/major w ostatnim meczu pary, wysoka porażka, B2B).
@@ -350,3 +350,6 @@ Zrób to przed postawieniem prawdziwych pieniędzy na podstawie modelu. Zastrze�
 - Seria H2H = kolejne mecze przeciw dzisiejszemu rywalowi (od najnowszego) z golem, z asystą i z punktem (gol lub asysta); sezon zasadniczy od 2021/22.
 - Widać ją: na kartach zawodnika (dla rynku z aktywnej zakładki), w szybkim H2H (wszystkie trzy), jako kolumnę i sortowanie „Seria H2H”, w Typach dnia („🔁 Serie H2H z dzisiejszym rywalem”: gol 3+, asysta 4+, punkt 5+) i jako argument „za” w Na warsztat (gol 3+, asysta/punkt 5+).
 - Backtest → „SERIE H2H”: czy seria z rywalem daje coś ponad model (który już liczy ×H2H).
+- Kary 2 / 5 / 10 min w meczu: 2 min = kary − majory (jak kary: bierze × wymusza rywal); 5 i 10 min przychodzą seriami (bójka = 2 majory), więc model liczy szansę, że w meczu w ogóle będą (P = 1 − e^(−a·μ^b), skala dociągnięta do częstości), a 2+ / 3+ z historii „jeśli już są, to ile”. Trafność w przedziałach na dole zakładki.
+- Okoliczności (13): rywal z dywizji, zacięta walka w dywizji, obie w walce o playoff, któraś bez szans, końcówka sezonu, rewanż ≤ 14 dni, w składach zawodnicy, którzy bili się ze sobą, 4+ zawodników z bójkami, fizyczne drużyny (hity), bójka / major w ostatnim meczu pary, wysoka porażka, B2B.
+  Każda mierzona na historii (wynik / prognoza bez niej); do prognozy wchodzi tylko, gdy efekt > 2,5 błędu i 80+ meczów, ze ściągnięciem do 1; nakładające się dopasowywane po kolei (2 przejścia). Mnożniki: minuty kar, kary (2 min, wszystkie, drużyn, przewagi), bójka (i kary 5 min).
