@@ -199,11 +199,10 @@ def milestones(tot, row):
             continue                       # brak danych o karierze albo debiutant – nie zgadujemy
         if need > MAX_NEED[k]:
             continue
-        lam = row["m"][k]["lam"]
         if mark == 1:
-            label = {"g": "pierwszy gol w NHL", "a": "pierwsza asysta w NHL", "p": "pierwszy punkt w NHL"}[k]
-        else:
-            label = f"{mark}. {NAME[k]} w NHL"
+            continue                       # pierwszy gol / asysta / punkt – pomijamy (za dużo szumu, mało znaczy dla gry)
+        lam = row["m"][k]["lam"]
+        label = f"{mark}. {NAME[k]} w NHL"
         out.append({"k": k, "mark": mark, "need": need, "have": val, "label": label,
                     "p": round(pois_ge(lam, need), 4)})
     return out

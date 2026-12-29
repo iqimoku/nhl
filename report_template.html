@@ -2676,9 +2676,10 @@ function renderOkazje(){
   const bdAll = pool.filter(r => r.bday);
   const bd = bdAll.filter(r => !r.inactive || r.retOn).sort((a, b) => b.m.p.p1 - a.m.p.p1);
   const bdOut = bdAll.filter(r => r.inactive && !r.retOn);
+  // okrągłe mecze (100., 500., 1000.…) na górze – od największego; potem gole/asysty/punkty wg szansy; bez „pierwszego” gola/asysty
   const ms = pool.filter(r => r.ms && r.ms.length && !r.inactive)
-    .flatMap(r => r.ms.map(m => ({r, m})))
-    .sort((a, b) => (a.m.k === "gp") - (b.m.k === "gp") || (b.m.p || 0) - (a.m.p || 0));
+    .flatMap(r => r.ms.filter(m => m.mark > 1).map(m => ({r, m})))
+    .sort((a, b) => (b.m.k === "gp") - (a.m.k === "gp") || (a.m.k === "gp" ? b.m.mark - a.m.mark : (b.m.p || 0) - (a.m.p || 0)));
   const WD = ["niedz.","pon.","wt.","śr.","czw.","pt.","sob."];
   const up = upcomingBdays(7);
   const bdCard = r => `<div class="pick">
@@ -2716,7 +2717,7 @@ function renderOkazje(){
 
     ${renderHattricks(pool)}
 
-    <h3 class="sec">🏁 Jubileusze w zasięgu <span class="match">– dorobek w sezonie zasadniczym NHL (tak liczy liga); setny, dwusetny… mecz albo brakuje ≤ 2 goli, 1 asysty lub ≤ 2 punktów do okrągłej liczby (1., 100., 200.…)</span></h3>
+    <h3 class="sec">🏁 Jubileusze w zasięgu <span class="match">– dorobek w sezonie zasadniczym NHL (tak liczy liga); setny, dwusetny… mecz albo brakuje ≤ 2 goli, 1 asysty lub ≤ 2 punktów do okrągłej liczby (100., 200.…)</span></h3>
     ${ms.length ? `<div class="tbox">${ms.slice(0, 15).map(msRow).join("")}</div>${ms.length > 15 ? `<details class="bdmore"><summary>Pokaż pozostałe (${ms.length - 15})</summary><div class="tbox">${ms.slice(15).map(msRow).join("")}</div></details>` : ""}`
       : `<p class="match">Dziś nikt nie jest blisko okrągłej liczby.</p>`}
     <p class="match">Okrągły mecz (np. 500.) to święto, ale zwykle nie zmienia roli zawodnika. Przy „brakuje 2+” to inny rynek niż 1+ (np. 2+ gole) – sprawdź, czy bukmacher go oferuje.</p>`;
