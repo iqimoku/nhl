@@ -637,6 +637,7 @@ details.bdmore summary{cursor:pointer;color:var(--accent);font-size:12.5px;margi
   <div class="games" id="games" aria-label="Mecze dnia"></div>
   <details class="gbar retw" id="retw" hidden><summary>🔁 <b>Powroty do składu</b> <span class="fcount" id="retcnt" hidden></span> <span class="match" id="retsum"></span></summary><div id="retbody"></div></details>
   <details class="gbar" id="gbarw" open hidden><summary>🥅 <b>Bramkarze</b> <span class="match" id="gbarsum"></span></summary><div id="gbar"></div></details>
+  <details class="gbar" id="strw" hidden><summary>📈 <b>Serie drużyn</b> <span class="match" id="strsum"></span></summary><div id="strbody"></div></details>
 
   <div class="tabs" id="tabs">
     <button class="tab on" data-m="g">Gole</button>
@@ -886,6 +887,41 @@ function retCandidates(){
   return R.filter(r => r.ret && (r.toi >= RET_MIN_TOI || added.has(r.id) || r.retOn) && (!st.game || String(r.gameId) === st.game))
     .sort((a, b) => (b.retOn - a.retOn) || (added.has(b.id) - added.has(a.id)) || (b.toi - a.toi));
 }
+// ---------- serie zwycięstw / porażek drużyn ----------
+function renderStreaks(){
+  const S = M.streaks, box = $("#strw");
+  if(!S || !S.teams){ box.hidden = true; return; }
+  const G = M.games.filter(g => !st.game || String(g.id) === st.game);
+  if(!G.length){ box.hidden = true; return; }
+  box.hidden = false;
+  const sz = x => `${String(x).slice(2, 4)}/${String(x).slice(6, 8)}`;
+  const d2 = d => d ? `${d.slice(8, 10)}.${d.slice(5, 7)}` : "";
+  const word = (n, k) => k === "W" ? (n === 1 ? "wygrana" : n < 5 ? "wygrane" : "wygranych") : (n === 1 ? "porażka" : n < 5 ? "porażki" : "porażek");
+  const curTxt = (t, e) => { const c = e.cur; if(!c || !c.n) return "–";
+    if(c.t === "T") return `${c.n} remis`;
+    const sb = (e.seasons[0] || {})[c.t === "W" ? "win" : "loss"] || [0];
+    const rec = e.rec[c.t === "W" ? "win" : "loss"] || [0];
+    const nhl = S.nhl[c.t === "W" ? "win" : "loss"][0];
+    const ots = c.t === "L" ? c.last5.slice(-Math.min(5, c.n)).split("").filter(x => x === "O").length : 0;
+    const notes = [];
+    if(c.n >= rec[0] && c.n >= 3) notes.push(`<b class="${c.t === "W" ? "ev-good" : "ev-bad"}">rekord klubu!</b>`);
+    else if(rec[0] - c.n <= 2 && c.n >= 3) notes.push(`${rec[0] - c.n + 1} do rekordu klubu`);
+    if(nhl - c.n <= 3 && c.n >= 8) notes.push(`${nhl - c.n + 1} do rekordu NHL`);
+    if(c.n >= sb[0] && c.n >= 3 && !(c.n >= rec[0])) notes.push("najdłuższa w sezonie");
+    return `<b class="${c.t === "W" ? "ev-good" : "ev-bad"}">${c.t === "W" ? "🔥" : "❄️"} ${c.n} ${word(c.n, c.t)} z rzędu</b>${ots ? ` <span class="match">(w tym ${ots} po dogr./k.)</span>` : ""}<br><span class="match">od ${d2(c.since)}${notes.length ? " · " : ""}</span>${notes.join(" · ")}`; };
+  const cell = x => x ? `<span class="ev-good">W ${x.win[0]}</span> / <span class="ev-bad">P ${x.loss[0]}</span>` : "–";
+  const recTxt = e => `<span class="ev-good">W ${e.rec.win[0]}</span> <span class="match">(${sz(e.rec.win[3])})</span> / <span class="ev-bad">P ${e.rec.loss[0]}</span> <span class="match">(${sz(e.rec.loss[3])})</span>`;
+  const season = k => { const e0 = Object.values(S.teams)[0]; const x = e0 && e0.seasons[k]; return x ? sz(x.s) : ["ten sezon", "−1", "−2", "−3"][k]; };
+  const row = t => { const e = S.teams[t]; if(!e) return `<tr><td><b>${esc(t)}</b></td><td colspan="7" class="match">brak danych</td></tr>`;
+    return `<tr><td><b>${esc(t)}</b>${e.cur && e.cur.last5 ? `<br><span class="match">ost. 5: ${e.cur.last5.replace(/O/g, "P").replace(/L/g, "P").split("").join(" ")}</span>` : ""}</td><td class="l">${curTxt(t, e)}</td>
+      ${[0, 1, 2, 3].map(k => `<td>${cell(e.seasons[k])}</td>`).join("")}<td>${recTxt(e)}<br><span class="match">dane od ${sz(e.since)}</span></td></tr>`; };
+  $("#strbody").innerHTML = `<div class="bdwrap"><table class="mtab"><thead><tr><th class="l">Drużyna</th><th class="l">Teraz</th><th>${season(0)} (najdł.)</th><th>${season(1)}</th><th>${season(2)}</th><th>${season(3)}</th><th>Rekord klubu</th></tr></thead><tbody>
+    ${G.map(g => { const [a, h] = g.label.split(" @ "); return `<tr class="sub"><td colspan="7" class="match">${esc(g.label)} · ${esc(g.time || "")}</td></tr>${row(a)}${row(h)}`; }).join("")}</tbody></table></div>
+    <p class="match">W = najdłuższa seria wygranych (także po dogrywce / karnych), P = porażek (także po dogrywce / karnych) w danym sezonie zasadniczym. Rekord klubu – z sezonów, które NHL ma pod obecną nazwą drużyny (klub przeniesiony: od przenosin).
+      Rekord NHL: ${S.nhl.win[0]} wygranych (${esc(S.nhl.win[1])}) i ${S.nhl.loss[0]} porażek (${esc(S.nhl.loss[1])}).</p>`;
+  $("#strsum").textContent = "– " + G.flatMap(g => g.label.split(" @ ")).map(t => { const c = (S.teams[t] || {}).cur; return c && c.n && c.t !== "T" ? `${t} ${c.t === "W" ? "W" : "P"}${c.n}` : null; }).filter(Boolean).join(" · ");
+}
+
 function renderReturns(){
   const ch = M.rchg || {added: [], removed: []};
   const list = retCandidates(), on = R.filter(r => r.retOn).length;
@@ -945,7 +981,7 @@ function chip(id, top, label){
   const b = document.createElement("button");
   b.className = "chip" + (st.game===id ? " on" : "");
   b.innerHTML = `<small>${esc(top)}</small><b>${esc(label)}</b>`;
-  b.onclick = () => { st.game = id; st.limit = 60; renderChips(); renderGbar(); renderReturns(); render(); };
+  b.onclick = () => { st.game = id; st.limit = 60; renderChips(); renderGbar(); renderReturns(); renderStreaks(); render(); };
   return b;
 }
 function renderChips(){
@@ -2968,6 +3004,7 @@ function renderTop(){
 }
 
 renderGbar();
+renderStreaks();
 renderReturns();
 renderSlip();
 render();

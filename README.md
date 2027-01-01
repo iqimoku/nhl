@@ -367,3 +367,8 @@ Zrób to przed postawieniem prawdziwych pieniędzy na podstawie modelu. Zastrze�
 - Źródło: score/{data} (gole z wynikiem po każdym golu), bieżący + 5 poprzednich sezonów; minione dni z pamięci podręcznej.
 - 3:0 = prowadzący strzelił 3 gole, rywal żadnego. Wynik: wygrana w 60 min / wygrana po dogrywce lub karnych / porażka po dogrywce lub karnych / porażka w 60 min; podział wg tercji, w której padło 3:0, gospodarz / gość, ten sezon, playoff.
 - Drużyny, które najczęściej nie dowożą 3:0 i najczęściej odrabiają 0:3, oraz lista wszystkich takich meczów (kiedy 3:0, kiedy rywal wyrównał, wynik).
+
+## Serie drużyn (panel „📈 Serie drużyn” na stronie głównej, streaks.py)
+- Teraz: ile wygranych / porażek z rzędu (porażki także po dogrywce / karnych, z liczbą takich), od kiedy, ostatnie 5 meczów; dopiski „najdłuższa w sezonie”, „N do rekordu klubu”, „rekord klubu!”, „N do rekordu NHL”.
+- Najdłuższe serie W / P w tym sezonie i 3 poprzednich oraz rekord klubu (z sezonów, które API ma pod obecnym skrótem; klub przeniesiony – od przenosin), rekord NHL 17 / 17.
+- Źródło: club-schedule-season; historia streszczana raz do `cache/streaks.json` (pierwszy przebieg pobiera ~1500 sezonów, potem tylko bieżący).
