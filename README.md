@@ -362,3 +362,8 @@ Zrób to przed postawieniem prawdziwych pieniędzy na podstawie modelu. Zastrze�
 ## Lista wszech czasów – tylko kamienie milowe (Gwiazdy)
 - Pokazywane wyłącznie: wejście do top 10 (zawodnik z miejsca 11+ vs 10. miejsce) i awans na miejsca 5 → 1 (zawodnik z miejsc 2–6 vs miejsce wyżej); przesuwanie się na miejscach 7–10 i poza dziesiątką pomijamy.
 - Tylko gdy realne w tym lub przyszłym sezonie (prognoza do końca sezonu + pełny sezon w obecnym tempie); przy każdym: ile brakuje, ile meczów w obecnym tempie, „w tym sezonie / raczej w przyszłym” i szansa, że stanie się to dziś.
+
+## Prowadzenie 3:0 – i co dalej? (Tabela, blown.py)
+- Źródło: score/{data} (gole z wynikiem po każdym golu), bieżący + 5 poprzednich sezonów; minione dni z pamięci podręcznej.
+- 3:0 = prowadzący strzelił 3 gole, rywal żadnego. Wynik: wygrana w 60 min / wygrana po dogrywce lub karnych / porażka po dogrywce lub karnych / porażka w 60 min; podział wg tercji, w której padło 3:0, gospodarz / gość, ten sezon, playoff.
+- Drużyny, które najczęściej nie dowożą 3:0 i najczęściej odrabiają 0:3, oraz lista wszystkich takich meczów (kiedy 3:0, kiedy rywal wyrównał, wynik).

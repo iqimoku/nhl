@@ -48,6 +48,7 @@ import totals as totals_mod
 import lineup as lineup_mod
 import penalties as pen_mod
 import teamage as age_mod
+import blown as blown_mod
 
 try:
     import requests
@@ -934,6 +935,7 @@ LAST_PEN = None     # kary (penalties.build) – do strony
 LAST_TOT = None     # totale (totals.build) – do strony
 LAST_STARS = None   # gwiazdy, rekordy, wyścigi o trofea (stars.build) – do strony
 LAST_AGE = None     # wiek i doświadczenie drużyn (teamage.build) – do strony
+LAST_BLOWN = None   # prowadzenie 3:0 i co dalej (blown.build) – do strony
 LAST_HIST = None    # historia klubów i jubileusze (history.for_teams) – do strony
 LAST_PO = None      # szanse na playoff (playoff_sim.run) – do strony
 LAST_MOT = None     # tabela i motywacja (motivation.for_games) – do strony
@@ -966,6 +968,7 @@ def write_html(rows, games, day: dt.date, path: Path, root: str | None = None, c
         "po": LAST_PO,
         "hist": LAST_HIST,
         "age": LAST_AGE,
+        "blown": LAST_BLOWN,
         "stars": LAST_STARS,
         "tot": LAST_TOT,
         "pen": LAST_PEN,
@@ -1594,6 +1597,15 @@ def main(argv=None):
                     f"młodsze {h['young']['d']:+.3f}, starsze {h['old']['d']:+.3f}" if h else ""))
     except Exception as e:
         print(f"  ! wiek drużyn pominięty: {e}", file=sys.stderr)
+    global LAST_BLOWN
+    try:
+        if season_of(day) >= season_of(dt.date.today()):
+            LAST_BLOWN = blown_mod.build(http, season_of(day), day, a.workers)
+            if LAST_BLOWN:
+                b = LAST_BLOWN["all"]
+                print(f"Prowadzenie 3:0: {b['n']} razy w {LAST_BLOWN['games']} meczach, bez wygranej w 60 min: {b.get('fail', 0)}")
+    except Exception as e:
+        print(f"  ! prowadzenie 3:0 pominięte: {e}", file=sys.stderr)
     try:
         if season_of(day) >= season_of(dt.date.today()):
             tgp = {t: v.get("gp") for t, v in ((LAST_MOT or {}).get("teams") or {}).items()}

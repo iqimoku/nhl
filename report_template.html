@@ -1036,7 +1036,8 @@ function cols(){
     {k:"r60", t:"Na 60", v:r=>r.m[m].r60, h:r=>n2(r.m[m].r60)},
     {k:"toi", t:"TOI", v:r=>r.toi, h:r=>n2(r.toi,1)},
     {k:"f10", t:`Forma 10 (${L})`, v:r=> r.f10.gp ? r.f10[m]/r.f10.gp : -1, h:r=>hist(r.f10)},
-    {k:"h2h", t:`H2H (${L})`, v:r=> r.h2h.gp ? r.h2h[m]/r.h2h.gp : -1, h:r=>hist(r.h2h)},
+    // sortowanie H2H: gole / asysty / punkty – łączna liczba z rywalem (przy remisie: na mecz); strzały – na mecz
+    {k:"h2h", t:`H2H (${L})`, v:r=> !r.h2h.gp ? -1 : m === "s" ? r.h2h.s / r.h2h.gp : (r.h2h[m] || 0) + Math.min(0.99, (r.h2h[m] || 0) / r.h2h.gp / 10), h:r=>hist(r.h2h)},
     {k:"h2hv", t:`H2H ${L} dom / wyjazd`, v:r=>{ const f = venueStats(r, r.home); return f.gp ? f[m]/f.gp : -1; },
       h:r=>{
         const fh = venueStats(r, true), fa = venueStats(r, false);
@@ -2610,6 +2611,7 @@ function renderTabela(){
     ${M.po ? `<p class="match">Szanse liczone przy każdym raporcie: ${M.po.sims.toLocaleString("pl-PL")} symulacji pozostałych ${M.po.games_left} meczów sezonu (siła drużyn z bilansu bramek i punktów, przewaga lodowiska, dogrywki). „Zmiana” = różnica w punktach procentowych względem poprzedniego dnia i tygodnia.</p>` : ""}
     ${confs.map(confTable).join("")}
     ${renderAge(todayTeams)}
+    ${renderBlown(todayTeams)}
     ${M.hist ? (() => {
       const H = M.hist.teams, years = (Object.values(H).find(h => h && h.last10.length === 10) || {last10: []}).last10.map(x => x[0]);
       const jub = Object.entries(H).filter(([t, h]) => h && h.anniv);
@@ -2632,6 +2634,35 @@ function renderTabela(){
     ${plist(restStars, "Nikt – żadna drużyna nie ma jeszcze zapewnionego awansu w końcówce sezonu.")}
     <h4 style="margin:12px 0 6px">Przeciw drużynom bez szans</h4>
     ${plist(vsTank, "Dziś nikt nie gra przeciw drużynie bez szans na playoff.")}`;
+}
+
+// ---------- prowadzenie 3:0 i co dalej ----------
+function renderBlown(todayTeams){
+  const B = M.blown;
+  if(!B || !B.all || !B.all.n) return "";
+  const sz = x => `${String(x).slice(0, 4)}/${String(x).slice(6, 8)}`;
+  const d3 = d => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
+  const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const RES = {ot_w: "wygrał dopiero po dogrywce / karnych", ot_l: "przegrał po dogrywce / karnych", reg_l: "przegrał w 60 minut"};
+  const rate = (x, lab) => !x || !x.n ? "" : `<tr><td>${lab}</td><td>${x.n}</td><td><b>${pc(x.p_reg_w)}</b></td><td>${x.ot_w}</td><td>${x.ot_l}</td><td>${x.reg_l}</td><td><b>${x.fail}</b> <span class="match">(${pc(x.fail / x.n)})</span></td></tr>`;
+  const T = Object.entries(B.teams).map(([t, v]) => ({t, ...v}));
+  const blow = T.filter(x => x.fail > 0).sort((a, b) => b.fail - a.fail || b.fail / b.led - a.fail / a.led).slice(0, 8);
+  const back = T.filter(x => x.back > 0).sort((a, b) => b.back - a.back || b.back / b.trail - a.back / a.trail).slice(0, 8);
+  const tl = (L, f) => L.map(x => `<span class="mtag ${todayTeams.has(x.t) ? "win" : ""}">${esc(x.t)}: ${f(x)}</span>`).join(" ");
+  const fails = B.fails || [];
+  const frow = x => `<tr class="${todayTeams.has(x.lead) || todayTeams.has(x.opp) ? "today" : ""}"><td>${d3(x.d)}${x.t === 3 ? ` <span class="mtag">playoff</span>` : ""}</td>
+      <td><b>${esc(x.lead)}</b> ${x.home ? "vs" : "@"} ${esc(x.opp)}</td><td>${x.per}. tercja, ${mmss(x.sec)}</td>
+      <td>${x.tie ? `${x.tie[0] > 3 ? "dogr." : x.tie[0] + ". tercja"}, ${mmss(x.tie[1])}` : "–"}</td>
+      <td><b>${x.fin[0]}:${x.fin[1]}</b>${x.ot !== "REG" ? ` ${x.ot === "SO" ? "k." : "d."}` : ""}</td><td class="${x.res === "ot_w" ? "" : "ev-bad"}">${RES[x.res]}</td></tr>`;
+  return `<h3 class="sec">🔁 Prowadzenie 3:0 – i co dalej? <span class="match">– sezony ${sz(B.seasons[0])}–${sz(B.seasons[1])} (${B.games} meczów sezonu zasadniczego); 3:0 = prowadzący strzelił 3 gole, rywal jeszcze żadnego</span></h3>
+    <div class="bdwrap"><table class="mtab"><thead><tr><th class="l">Kiedy padło 3:0</th><th>Razy</th><th>Wygrana w 60 min</th><th>Wygrana po dogr./k.</th><th>Porażka po dogr./k.</th><th>Porażka w 60 min</th><th>Nie dowiózł w 60 min</th></tr></thead><tbody>
+      ${rate(B.all, "<b>Wszystkie</b>")}${rate(B.per["1"], "w 1. tercji")}${rate(B.per["2"], "w 2. tercji")}${rate(B.per["3"], "w 3. tercji")}
+      ${rate(B.home, "prowadzi gospodarz")}${rate(B.road, "prowadzi gość")}${rate(B.cur, "ten sezon")}${rate(B.po, "playoff")}</tbody></table></div>
+    <p class="match">Na żywo: kurs na wygraną prowadzącego w 60 minut przy 3:0 warto porównać z „Wygrana w 60 min” z odpowiedniej tercji – to częstość z historii, nie prognoza konkretnego meczu.</p>
+    ${blow.length ? `<div class="match" style="margin:8px 0"><b>Najczęściej nie dowożą 3:0:</b> ${tl(blow, x => `${x.fail} z ${x.led}`)}</div>` : ""}
+    ${back.length ? `<div class="match" style="margin:8px 0"><b>Najczęściej odrabiają 0:3</b> (co najmniej dogrywka): ${tl(back, x => `${x.back} z ${x.trail}${x.back_w ? `, wygrane ${x.back_w}` : ""}`)}</div>` : ""}
+    <details class="bdmore"><summary>Wszystkie mecze, w których prowadzący 3:0 nie wygrał w 60 minut (${fails.length}) – od najnowszego</summary><div class="bdwrap"><table class="ttab"><thead><tr><th>Data</th><th>Prowadził</th><th>3:0</th><th>Rywal wyrównał</th><th>Wynik</th><th>Rezultat</th></tr></thead><tbody>
+      ${fails.map(frow).join("")}</tbody></table></div></details>`;
 }
 
 // ---------- wiek i doświadczenie drużyn ----------
